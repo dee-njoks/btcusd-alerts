@@ -1,0 +1,22 @@
+{
+  "enabled": false,
+  "timeframe_hours": 1,
+  "ema_period": 200,
+  "rsi_period": 14,
+  "atr_period": 14,
+  "lookback": 5,
+  "buy_extreme": 35,
+  "buy_cross": 40,
+  "sell_extreme": 65,
+  "sell_cross": 60,
+  "atr_stop": 1.5,
+  "reward_risk": 2,
+  "skip_atr": 0.3,
+  "example_balance": 1000,
+  "risk_fraction": 0.01,
+  "max_delay_minutes": 50,
+  "error_cooldown_hours": 6,
+  "cost_bps_per_side": 10,
+  "history_years": 2,
+  "primary_source": "kraken"
+}
