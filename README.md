@@ -2,7 +2,7 @@
 
 Open-source Python research bot. It fetches public BTC/USD spot candles and sends plain-text Telegram alerts. **It never places trades, connects to Deriv/MT5, requests broker credentials, or sizes MT5 lots without contract specifications.** It is a deterministic technical strategy, not a trained AI model. Python 3.11+; requests, pandas, numpy only.
 
-Read [the actual backtest](reports/backtest.md) before enabling. Default `enabled: false` prevents strategy notifications; test alerts still work. No claim of profitability. No process on your laptop is needed after deployment.
+Read [the actual backtest](reports/backtest.md). **The baseline lost money after modeled costs, and the training-selected variant failed on holdout data.** Hourly research alerts are enabled after confirmed phone delivery; no trades are placed. Set `enabled: false` to pause strategy notifications. No claim of profitability. No process on your laptop is needed after deployment.
 
 ## Free cloud deployment
 

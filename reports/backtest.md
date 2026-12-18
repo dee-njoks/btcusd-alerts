@@ -36,7 +36,7 @@ Chosen research candidate: **4H**, highest training average net R among variants
 
 **The baseline does not demonstrate a consistent edge after modeled costs. Do not describe it as profitable.**
 **The training-selected variant also fails to show positive holdout expectancy. No variant is promoted to live trading.**
-The shipped config retains the requested baseline and keeps scheduled signals disabled. Test notifications remain available.
+The config retains the requested baseline. Scheduled research alerts are enabled after confirmed phone delivery; no trades are placed. Test notifications remain available.
 
 ## Execution, sizing and limitations
 

@@ -189,7 +189,7 @@ def main():
                '**The baseline does not demonstrate a consistent edge after modeled costs. Do not describe it as profitable.**'),
               ('The chosen variant has positive holdout expectancy, but this single split is weak evidence and requires forward demo testing.' if held['average_r']>0 else
                '**The training-selected variant also fails to show positive holdout expectancy. No variant is promoted to live trading.**'),
-              'The shipped config retains the requested baseline and keeps scheduled signals disabled. Test notifications remain available.',
+              f'The config retains the requested baseline. Scheduled research alerts are {"enabled" if c["enabled"] else "disabled"}; no trades are placed. Test notifications remain available.',
               '', '## Execution, sizing and limitations', '',
               '- EMA200 uses SMA seed, then standard EMA. RSI14 and ATR14 use SMA-seeded Wilder smoothing. Signals use only closed bars; extremes are in the preceding five bars, excluding the crossover bar.',
               '- Entry on the next hourly open (a feasible proxy for the previous close); fixed SL/TP from the signal close. Favorable gaps beyond 0.3 ATR or gaps past SL are skipped. Same-bar ambiguity always hits SL first; stop gaps use the worse open.',
