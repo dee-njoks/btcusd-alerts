@@ -3,7 +3,7 @@
   "last_source": "kraken",
   "delivery": {
     "day": "2026-12-18",
-    "reserved_count": 2,
+    "reserved_count": 3,
     "migration_note": "Counts the two earlier successful Telegram setup/test messages before the shared budget was introduced."
   },
   "custom_alerts": {
