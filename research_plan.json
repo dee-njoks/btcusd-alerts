@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "split_fractions": [0.5, 0.25, 0.25],
+  "timeframes_hours": [4, 24],
+  "fee_per_side": 0.001,
+  "slippage_per_side": 0.0005,
+  "risk_fraction": 0.01,
+  "initial_equity": 1000,
+  "max_gross_leverage": 1,
+  "atr_period": 14,
+  "reward_risk": 2,
+  "minimum_total_trades": 100,
+  "minimum_final_trades": 30,
+  "minimum_profit_factor_each_split": 1.3,
+  "maximum_drawdown": 0.30,
+  "positive_years_required": 3,
+  "robustness_factors": [0.8, 1.2],
+  "robustness_minimum_pf": 1.0,
+  "robustness_max_average_r_drop": 0.5,
+  "selection": "highest minimum(train profit factor, validation profit factor); tie: validation average R, then candidate ID; never use final test",
+  "notes": "One position at a time. Full-equity risk sizing is capped at 1x gross exposure: 1% is a maximum before costs, not a guarantee. Stops and targets are fixed at signal close; EMA trailing updates only after a closed bar, effective next bar. Candidate directions long and short. Buy-and-hold is unlevered long only. Last four complete calendar years, or all complete years if fewer. Final metrics for unselected candidates must remain WITHHELD. Joint +/-20% nudges must retain positive expectancy, PF >=1, less than 50% average-R deterioration, and drawdown <30% on train AND validate. No final-test tuning or robustness sweeps."
+}
