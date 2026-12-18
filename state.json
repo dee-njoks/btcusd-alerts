@@ -5,5 +5,36 @@
     "day": "2026-12-18",
     "reserved_count": 2,
     "migration_note": "Counts the two earlier successful Telegram setup/test messages before the shared budget was introduced."
+  },
+  "custom_alerts": {
+    "vol:hourly-atr-warning": {
+      "definition": "3e129116fc4e5199",
+      "active": false
+    },
+    "vol:daily-range-warning": {
+      "definition": "ec40289f0f978993",
+      "active": false
+    },
+    "breakout:previous-day-breakout:above": {
+      "definition": "8a3dfb30d6175770",
+      "period": "2026-12-18T00:00:00+00:00"
+    },
+    "breakout:previous-day-breakout:below": {
+      "definition": "afd7c454a137b1bf",
+      "period": "2026-12-18T00:00:00+00:00"
+    },
+    "breakout:previous-week-breakout:above": {
+      "definition": "6c9f53cfbddd3315",
+      "period": "2026-12-14T00:00:00+00:00"
+    },
+    "breakout:previous-week-breakout:below": {
+      "definition": "3bd7376303410801",
+      "period": "2026-12-14T00:00:00+00:00"
+    }
+  },
+  "custom_snapshot": {
+    "source": "bitstamp",
+    "price": 44498.24,
+    "at": "2026-12-18T11:24:23.414834+00:00"
   }
 }
