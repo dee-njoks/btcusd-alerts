@@ -10,6 +10,7 @@ import requests
 import pandas as pd
 from market import live
 from strategy import config, indicators, setup
+from delivery import reserve,write
 
 STATE = Path('state.json')
 OUTBOX = Path('outbox.json')
@@ -37,7 +38,12 @@ def plan(test=False):
     OUTBOX.unlink(missing_ok=True)
     c = config()
     if test:
-        OUTBOX.write_text(json.dumps({'message':'TEST ONLY — BTCUSD alert bot connected. No trade or real signal.','kind':'test'}))
+        from custom_alerts import load_config
+        cap=load_config()['max_messages_per_day']
+        state=json.loads(STATE.read_text()) if STATE.exists() else {}
+        now=pd.Timestamp.now(tz='UTC')
+        messages=reserve(state,['TEST ONLY — BTCUSD alert bot connected. No trade or real signal.'],cap,now)
+        write(state,messages,STATE,OUTBOX)
         return
     if not c['enabled']:
         logging.info('Signals disabled in config; no market or Telegram request')
@@ -68,9 +74,10 @@ def plan(test=False):
         if not last or (now-pd.Timestamp(last)).total_seconds() >= c['error_cooldown_hours']*3600:
             text = 'BTCUSD data error: all sources failed or returned stale/incomplete data. No signal this run.'
             state['last_error_notice'] = now.isoformat()
-    STATE.write_text(json.dumps(state, indent=2)+'\n')
-    if text:
-        OUTBOX.write_text(json.dumps({'message':text, 'kind':'reserved'}))
+    from custom_alerts import load_config
+    cap=load_config()['max_messages_per_day']
+    messages=reserve(state,[text] if text else [],cap,now)
+    write(state,messages,STATE,OUTBOX)
 
 
 def send():
@@ -83,26 +90,34 @@ def send():
         raise RuntimeError('Telegram environment variables missing')
     # Never log exceptions from requests: URLs contain the token. Never retry
     # ambiguous send failures (Telegram has no client idempotency key).
-    try:
-        r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage',
-                          json={'chat_id':chat,'text':json.loads(OUTBOX.read_text())['message']}, timeout=25)
-        ok = r.status_code == 200 and r.json().get('ok') is True
-    except Exception:
-        ok = False
+    queued=json.loads(OUTBOX.read_text())
     OUTBOX.unlink(missing_ok=True)
-    if not ok:
-        raise RuntimeError('Telegram send failed or delivery uncertain; not retried to avoid duplicates')
-    logging.info('Telegram accepted notification (phone delivery not guaranteed)')
+    messages=queued.get('messages',[queued['message']] if 'message' in queued else [])
+    for body in messages:
+        if queued.get('reserved_day') and queued['reserved_day']!=pd.Timestamp.now(tz='UTC').strftime('%Y-%m-%d'):
+            logging.warning('Reservation day expired; remaining messages dropped'); return
+        try:
+            r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage',json={'chat_id':chat,'text':body},timeout=25)
+            ok = r.status_code == 200 and r.json().get('ok') is True
+        except Exception:
+            ok = False
+        if not ok:
+            raise RuntimeError('Telegram send failed or delivery uncertain; not retried to avoid duplicates')
+        logging.info('Telegram accepted notification (phone delivery not guaranteed)')
 
 
 if __name__ == '__main__':
     logging.Formatter.converter = time.gmtime
     logging.basicConfig(level=logging.INFO, format='%(asctime)s UTC %(levelname)s %(message)s')
     parser = argparse.ArgumentParser()
-    parser.add_argument('mode', choices=['plan','test','send'])
+    parser.add_argument('mode', choices=['plan','test','send','custom'])
     args = parser.parse_args()
     try:
-        send() if args.mode == 'send' else plan(test=args.mode == 'test')
+        if args.mode=='custom':
+            from custom_alerts import plan as custom_plan
+            custom_plan(STATE,OUTBOX)
+        elif args.mode=='send': send()
+        else: plan(test=args.mode == 'test')
     except Exception as e:
         logging.error('%s', str(e))
         sys.exit(1)

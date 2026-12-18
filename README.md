@@ -1,64 +1,107 @@
-# BTCUSD phone signal alerts
+# BTCUSD observation alerts
 
-Open-source Python research bot. It fetches public BTC/USD spot candles and sends plain-text Telegram alerts. **It never places trades, connects to Deriv/MT5, requests broker credentials, or sizes MT5 lots without contract specifications.** It is a deterministic technical strategy, not a trained AI model. Python 3.11+; requests, pandas, numpy only.
+**No buy/sell strategy qualified.** The losing RSI-pullback strategy is preserved in `strategy.py` / `backtest.py` with `config.json` → `enabled: false`. The new research candidate failed the locked final test and robustness criteria. Nothing places trades or connects to Deriv/MT5. There are no broker credentials, brokerage API keys, or learned AI predictions.
 
-Read [the actual backtest](reports/backtest.md). **The baseline lost money after modeled costs, and the training-selected variant failed on holdout data.** Hourly research alerts are enabled after confirmed phone delivery; no trades are placed. Set `enabled: false` to pause strategy notifications. No claim of profitability. No process on your laptop is needed after deployment.
+Custom Telegram observations run on free, standard GitHub Actions runners in this public repository. No laptop or personal server is needed. Only `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` belong in encrypted **repository Secrets**, never in files. The existing secrets and confirmed phone connection are reused.
 
-## Free cloud deployment
+Read [research_report.md](research_report.md) for all families, failed gates, yearly/split results, the buy-and-hold comparison, and limitations. Research is frozen; final results are not retuned on every deployment.
 
-Use a **public GitHub repository** with standard `ubuntu-latest` Actions runners. Those runners are free for public repositories; private repositories have usage quotas. Never use larger paid runners. Source code is public; Telegram credentials belong only in encrypted repository Secrets. Market data is excluded from Git.
+## Edit alerts from your phone
 
-1. Create a public GitHub repository named `btcusd-alerts` in your own account. Upload/push this complete folder, including `.github/workflows/`. The `Backtest and checks` workflow runs checks and research; confirm it is green. Its report is in the run summary and a seven-day artifact.
-2. In Telegram, open the official **@BotFather**, send `/newbot`, and follow its name/username prompts. Keep the resulting token private. Do not paste it in chat, source code, issues or logs.
-3. Open your new bot, press **Start**, and send `hello`. Never share your token in chat or public URLs.
-4. Repository → **Settings → Secrets and variables → Actions → New repository secret**. Add `TELEGRAM_BOT_TOKEN`. Then **Actions → Telegram private setup → Run workflow**. Your bot sends your chat ID privately to Telegram without putting it in public logs. Add that value as the second secret, `TELEGRAM_CHAT_ID`. The helper refuses to guess if it finds multiple private chats. Send a fresh `hello` if Telegram's pending updates have expired. Alternatively use `telegram_setup.py` privately with the token in your environment.
-5. Repository → **Actions → BTCUSD alerts → Run workflow**, choose `test`, run it. Verify your phone receives a clearly labelled TEST ONLY message. No market signal or trade is generated.
-6. Review the research report. To receive the requested baseline alerts despite any weak results, edit `config.json` and set `enabled` to `true`. Commit on the default branch. Run workflow with `signal` to verify execution (it may correctly send nothing). Scheduled evaluations occur at minute **7** each hour to reduce congestion near the hour boundary.
+1. In GitHub Mobile, open **dee-njoks/btcusd-alerts** → **Browse code** → **alerts.yml**.
+2. Open the top-right menu → **Edit File**. Change the settings below; preserve indentation and use spaces, not tabs.
+3. Commit to **main**. If the app creates a pull request, merge it into **main** for the change to take effect. If the app hides editing, open the file in your phone's browser and use the pencil icon.
+4. Check **Actions → Checks and frozen research audit** for a green run. The next scheduled custom check reads the updated file. Invalid settings fail closed; check Actions if alerts stop after an edit.
 
-The developer can do implementation and validation; your GitHub sign-in/repository access and Telegram bot creation/secrets require your personal accounts. Deployment is not complete until the hosted run is green and the test reaches your phone.
+Official guides: [GitHub Mobile editing](https://github.blog/changelog/2023-05-11-edit-workflow-files-on-github-mobile/), [editing files](https://docs.github.com/en/repositories/working-with-files/managing-files/editing-files).
 
-## What the signal means
+## Price levels: your choice, initially empty
 
-One-hour bars; EMA200; SMA-seeded Wilder RSI14 and ATR14. BUY: latest close above EMA200, RSI below 35 at least once in the preceding five bars, previous RSI <=40 and latest RSI >40. SELL: close below EMA200, preceding five-bar RSI above 65, previous RSI >=60 and latest RSI <60. The crossover candle is excluded from the extreme lookback. Only the newest fully closed candle is evaluated.
+Replace `price_levels: []` in `alerts.yml` with your own list, for example:
 
-Entry is the signal close, SL is 1.5 ATR away, TP is twice that distance. Skip a BUY above entry + 0.3 ATR; skip a SELL below entry - 0.3 ATR. Also skip after its printed expiry, if price already crossed SL/TP, or if Deriv's spread/price makes the setup invalid. No intrahour monitoring occurs. Compare all levels with the live Deriv chart: exchange spot prices differ from CFD bid/ask prices.
+```yaml
+price_levels:
+  - id: my-upper-level
+    enabled: true
+    direction: above
+    price: 100000
+    repeat: false
+    cooldown_minutes: 360
+  - id: my-lower-level
+    enabled: true
+    direction: below
+    price: 40000
+    repeat: true
+    cooldown_minutes: 360
+```
 
-Sizing example: $1,000 x 1% / stop distance in USD per BTC = BTC quantity. MT5 lots = quantity / BTC per lot from **your contract specifications**. Formula ignores spread, commissions, swaps and gap losses; actual losses can exceed 1%. Multiple alerts may overlap: the example is not a portfolio risk cap.
+These are editing examples, not recommended trading levels. No example level is active by default.
 
-All strategy and sizing settings are in `config.json`. `timeframe_hours` supports **1 or 4**. Changing settings changes the strategy: rerun research first. Cost assumptions are not verified Deriv rates. Strategy results can be negative and alerts are not personalized advice.
+- `above` fires when successive observed prices move from at/below the level to above it; `below` reverses this. It is an observed crossing, not a guarantee of every market crossing between polls.
+- `repeat: false` is one-shot. Once reserved/sent, it stays fired even after a later recross. To rearm, use a new ID or change its price/direction. Toggling enabled off/on does not reset its one-shot history.
+- `repeat: true` needs a fresh crossing and an elapsed cooldown. Staying above/below never generates repeated reminders. A crossing suppressed by cooldown/cap is dropped; it is not replayed later.
+- The first check for a new price definition establishes a baseline. It does not claim a crossing already happened.
+- Set an individual `enabled: false` to turn it off; keep every `id` unique. Changing a price definition resets that alert's history. Changing its cooldown does not reset it.
 
-## Reliability and limitations
+Example message: `BTCUSD crossed above 100,000 (price now 100,120).` A second line gives source and UTC quote time.
 
-- Public Kraken OHLC first, Coinbase Exchange candles second, Bitstamp third, each with three attempts and exponential backoff. No market-data API key. Candle times, continuity, warm-up and freshness are checked. Some cloud IPs can be blocked; test actual hosted runners before relying on any source. Primary-source changes may affect EMA/RSI and produce different signals.
-- Cron is best effort: GitHub can delay or drop scheduled runs. Only the latest closed candle is evaluated. Signals older than 50 minutes after close are skipped; missed hours are never replayed. For 4H only 00/04/08/12/16/20 UTC boundaries produce new candles.
-- `state.json` is committed **before** sending. The workflow serializes all runs. A failed Git push stops delivery. This gives at-most-once send attempts per candle, including reruns, while state is preserved. It cannot guarantee delivery: a crash after reservation or uncertain Telegram timeout can lose a notification. No ambiguous Telegram request is retried because Telegram lacks an idempotency key. Do not delete/reset state or roll back its commit. Test mode is intentionally repeatable.
-- All-source errors reserve one short notice per six hours. Send failures appear in Actions logs and do not produce repeated messages. The notification channel cannot report its own outage.
-- Every run has Actions logs (candle/source/direction or disabled/error status) and summary. Secrets and Telegram URL/error bodies are not printed. State is public but includes only timestamps and source names, never chat IDs or tokens.
-- Default branch must allow the Actions bot to push `state.json`. Branch protection that blocks this causes the run to fail safely before send. Concurrent human edits can also reject a push; no forced pushes are used.
-- GitHub may disable schedules on public repositories after 60 days without activity. Check Actions periodically and re-enable if necessary. Free service policies and API availability can change.
-- Requirements use compatible version ranges; research metrics may vary slightly with future dependency changes. Code is MIT; downloaded data retains [CryptoDataDownload's CC BY-NC-SA terms](https://www.cryptodatadownload.com/data/), and is not redistributed in the repository.
+## Volatility: enabled by default
 
-## Turn it off
+Two warnings are configured, each at **2x** its prior 30-day average, with a six-hour cooldown:
 
-**Actions → BTCUSD alerts → ⋯ → Disable workflow** stops scheduled runs. Or set `enabled: false` in `config.json` and commit. Revoke the bot token through @BotFather if compromised; replace the GitHub secret with the new token.
+- `atr_1h`: Wilder ATR14 on closed hourly candles, divided by the mean of the previous **720 hourly ATR values**.
+- `range_24h`: rolling last-24-closed-hour high minus low, divided by the mean of its previous **720 rolling 24H range values**. These windows overlap; the units are USD, not percent.
 
-## Local development / reproduce research
+Edit `multiplier` or `cooldown_minutes`; set each `enabled: false` to stop it. An initially active condition may warn once. It must return to/below its threshold before another warning; cooldown still applies. Incomplete 30-day history is never passed off as a full baseline: that volatility check is skipped and logged.
 
-These commands are for development only, not ongoing hosting:
+## Breakout watch: enabled by default
+
+`previous-day-breakout` watches the **previous complete UTC day's** high and low. `previous-week-breakout` watches the **previous complete Monday–Sunday UTC week**. Default cooldowns: six and twelve hours. Both directions are watched; these are observations, not BUY/SELL recommendations.
+
+Set `direction` to `above`, `below`, or `both`. Change `cooldown_minutes`; set `enabled: false` on either watch to stop it. Price must cross a level between comparable snapshots; a continuing breakout does not repeat. A fresh recross can warn after cooldown. Missing full-period candles suppress the affected watch.
+
+## Optional daily summary: OFF by default
+
+Under `daily_summary`, set `enabled: true` and `time_utc: '08:00'` for an example 08:00 UTC summary. It includes current quote, approximate 24H percentage change, and previous day/week high/low. Nairobi is UTC+3: 08:00 UTC is 11:00 Nairobi time.
+
+One summary per scheduled UTC day; a delay up to `grace_minutes` is allowed, including across midnight. It is skipped after the grace window. `cooldown_minutes` also applies; keep it at or below 1440 for daily delivery.
+
+## Schedule, cap, state and reliability
+
+- Checks are scheduled at minutes **07, 22, 37, 52** every hour. **GitHub cron can be delayed by several minutes or jobs can be dropped. This is not a scalping tool, tick stream, execution service, or guaranteed 24/7 monitor.** [GitHub schedule limitations](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+- Quotes and history come from **Bitstamp**, then **Coinbase**, then **Kraken**, with three request attempts and backoff. No public-data API key. Quote timestamps must be within five minutes; the newest hourly candle must be closed and current. Continuity and OHLC validity are checked. Kraken's 720-bar history can be too short for the complete 30-day rolling-range baseline; price/breakout checks can still work there.
+- When the source changes or snapshots are more than 45 minutes apart, crossings rebaseline silently. Missing crossings are never fabricated from another venue's price or replayed after an outage. Compare all observations with Deriv's live CFD quotes/spread: these are exchange spot prices.
+- `max_messages_per_day: 10` is a shared UTC-day reservation cap for **all observation alerts, data errors, manual tests, and the disabled legacy strategy path**. Lower it, or set it to 0 to silence delivery; explicit increases up to 100 are supported. Reserved but undelivered messages still use budget. A delayed send is dropped if its reservation day has expired; phone arrival time remains outside the bot's control.
+- Each alert has cooldown state. All runtime messages reserve their events and daily budget in `state.json`; GitHub commits that state **before sending**. Runs are serialized. A rejected Git push stops delivery. Do not delete/reset/roll back state, since that would erase one-shot history and budget.
+- At-most-once **send attempts**, not guaranteed delivery: a crash after reservation or uncertain Telegram timeout can lose a message. Ambiguous Telegram sends are never retried. A failed batch can leave later reserved messages unsent. Alerts suppressed by cap/cooldown are discarded, not queued for the next day.
+- All-source data errors generate at most one short error notice per six hours, subject to the same daily cap. Invalid YAML/config fails with an Actions error rather than using guesses. Every check logs source, price, message count, or a sanitized error without tokens/chat IDs.
+- Scheduled workflows in inactive public repositories can be disabled by GitHub after 60 days without activity. Review Actions periodically. Free infrastructure and API availability are not guaranteed. No paid runners/services are used.
+- Normal operation needs only Python 3.11+, requests, pandas, numpy, and the small PyYAML safe parser. State contains prices/timestamps/counters, never credentials.
+
+## Turn things off / test
+
+- **One alert:** set its `enabled: false` in `alerts.yml` and commit.
+- **All custom checks:** top-level `enabled: false` in `alerts.yml`.
+- **All scheduled execution:** **Actions → BTCUSD alerts → ⋯ → Disable workflow**.
+- **Manual connection test:** **Actions → BTCUSD alerts → Run workflow → mode: test**. The TEST ONLY message consumes one daily budget slot. `custom` evaluates observations without generating fake crossings.
+- **Buy/sell signals:** already OFF. Keep `config.json` → `enabled: false` and `experimental_strategy.json` → `enabled: false`. The scheduled workflow only calls custom observations; it never calls the legacy strategy evaluator. No new trading strategy is deployed.
+
+## Research and audit
+
+Data covers May 2018–December 2026, aggregated from continuous hourly Bitstamp history to closed 4H/Daily bars. Three gaps (204 candles) were repaired from the same exchange's official API. `research_plan.json` fixes costs, split dates, sizing, selection, robustness, and pass criteria. The grid is 30 base strategies + two chosen-candidate nudges + one buy-and-hold benchmark = **33 configurations**. No 1H sweep was added.
+
+Train/validate selection and robustness were frozen in commit `a93e727`, after the engine/plan were preregistered in `a8cf831`. Only the chosen candidate's final test was simulated, once. Unselected final metrics are withheld. `reports/research/final.json` seals outcomes. The audit workflow checks hashes and sealed results; **it does not rerun or tune the final-test strategy**.
+
+The chosen 4H EMA 50/200 with 3-ATR trailing stop had final PF **0.710**, **25** final trades, average **-0.096R**, and equity return **-2.45%**. It had only **88** trades overall and failed the -20% robustness check. No buy/sell strategy qualified. Buy-and-hold earned more in train and validation; the chosen strategy lost less in the final split. Different exposure/risk makes returns imperfect comparisons. Buy-and-hold drawdown uses hourly close marks; strategy drawdown also includes adverse intrabar marks.
+
+For development/auditing only (not required for ongoing hosting):
 
 ```text
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
-python backtest.py
-python bot.py plan
+python research_audit.py --verify-data --report
 ```
 
-Research downloads over two years of hourly Bitstamp BTCUSD history with warm-up, repairs missing candles from Bitstamp's official public API, and rejects remaining gaps. It simulates next-open entries, SL-first ambiguity, gaps, costs and overlapping signals. It chooses among only four prespecified variants on the first half and evaluates the chosen candidate on the untouched second half. The report includes metrics by year, assumptions, and limitations. No settings are silently promoted.
+The frozen engine refuses a new screen after final sealing. `research.py final` reuses existing results rather than simulating again. A genuinely new study needs a separately preregistered experiment and genuinely unseen future holdout, not deletion of the seal to keep searching this test set. Older `reports/backtest.md` records the earlier RSI experiment and is historical, not current deployment status.
 
-## Sources
-
-- [Kraken OHLC limits / unfinished last candle](https://docs.kraken.com/api-reference/market-data/get-ohlc-data)
-- [Coinbase public candles](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles)
-- [Historical data provider](https://www.cryptodatadownload.com/data/)
-- [GitHub schedule delay and inactivity rules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
-- [GitHub hosted runner billing](https://docs.github.com/en/actions/concepts/billing-and-usage)
+Code is MIT. Market data is excluded from Git and retains [CryptoDataDownload's CC BY-NC-SA licence](https://www.cryptodatadownload.com/data/). No backtest proves profitability; no funding, swaps, borrow costs, liquidation, taxes or Deriv historical spreads are modeled. The 1% research risk budget includes modeled stop costs, is capped at 1x gross exposure, and can be exceeded by gaps.

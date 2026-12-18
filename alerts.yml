@@ -1,0 +1,45 @@
+# Edit on GitHub mobile: repository > Code > alerts.yml > Edit > Commit.
+# All times are UTC. These are observations, NEVER orders or trade signals.
+enabled: true
+max_messages_per_day: 10
+error_cooldown_hours: 6
+
+# No price levels are enabled until you choose your own numbers.
+price_levels: []
+# Example (replace [] above with the following indented list):
+#   - id: my-100k-watch
+#     enabled: true
+#     direction: above       # above or below
+#     price: 100000
+#     repeat: false          # false = one-shot; true = alert on each new crossing
+#     cooldown_minutes: 360
+
+volatility:
+  - id: hourly-atr-warning
+    enabled: true
+    metric: atr_1h
+    multiplier: 2.0
+    cooldown_minutes: 360
+  - id: daily-range-warning
+    enabled: true
+    metric: range_24h
+    multiplier: 2.0
+    cooldown_minutes: 360
+
+breakout_watch:
+  - id: previous-day-breakout
+    enabled: true
+    period: day
+    direction: both
+    cooldown_minutes: 360
+  - id: previous-week-breakout
+    enabled: true
+    period: week
+    direction: both
+    cooldown_minutes: 720
+
+daily_summary:
+  enabled: false
+  time_utc: '00:15'
+  grace_minutes: 120
+  cooldown_minutes: 1200

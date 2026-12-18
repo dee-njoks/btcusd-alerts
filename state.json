@@ -1,4 +1,9 @@
 {
   "last_evaluated_close": "2026-12-18T11:00:00+00:00",
-  "last_source": "kraken"
+  "last_source": "kraken",
+  "delivery": {
+    "day": "2026-12-18",
+    "reserved_count": 2,
+    "migration_note": "Counts the two earlier successful Telegram setup/test messages before the shared budget was introduced."
+  }
 }
