@@ -10,3 +10,4 @@ outbox.json
 dist/
 tmp*/
 tests/_runtime/
+.tools/
