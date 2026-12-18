@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "data_cutoff_utc": "2026-12-18T01:00:00Z",
   "split_fractions": [0.5, 0.25, 0.25],
   "timeframes_hours": [4, 24],
   "fee_per_side": 0.001,
