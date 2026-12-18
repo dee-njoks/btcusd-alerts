@@ -5,6 +5,7 @@ import logging
 import os
 from pathlib import Path
 import sys
+import time
 import requests
 import pandas as pd
 from market import live
@@ -95,6 +96,7 @@ def send():
 
 
 if __name__ == '__main__':
+    logging.Formatter.converter = time.gmtime
     logging.basicConfig(level=logging.INFO, format='%(asctime)s UTC %(levelname)s %(message)s')
     parser = argparse.ArgumentParser()
     parser.add_argument('mode', choices=['plan','test','send'])
