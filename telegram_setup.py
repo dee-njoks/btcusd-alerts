@@ -1,6 +1,7 @@
 """Find chat ID without writing/printing the bot token. Run in a private terminal."""
 import os
 import argparse
+import re
 import requests
 
 
@@ -9,13 +10,34 @@ def main(deliver=False):
     if not token:
         raise RuntimeError('Set TELEGRAM_BOT_TOKEN in your environment first')
     try:
-        response=requests.get(f'https://api.telegram.org/bot{token}/getUpdates',timeout=25)
+        response=requests.get(f'https://api.telegram.org/bot{token}/getMe',timeout=25)
         data=response.json()
         if response.status_code != 200 or not data.get('ok'):
             raise ValueError()
+        username=data['result']['username']
+        if not re.fullmatch(r'[A-Za-z0-9_]+',username):
+            raise ValueError()
     except Exception:
-        raise RuntimeError('Could not read Telegram updates; check token and connectivity') from None
-    chats={u['message']['chat']['id'] for u in data['result'] if 'message' in u and u['message']['chat']['type']=='private'}
+        raise RuntimeError('Could not verify bot identity; check token and connectivity') from None
+    print(f'Connected bot: @{username}',flush=True)
+    chats=set()
+    for attempt in range(3 if deliver else 1):
+        try:
+            response=requests.get(f'https://api.telegram.org/bot{token}/getUpdates',
+                                  params={'timeout':20 if deliver else 0},timeout=30)
+            data=response.json()
+            if response.status_code == 409:
+                raise RuntimeError('Another message consumer or webhook is active; stop that consumer before setup')
+            if response.status_code != 200 or not data.get('ok'):
+                raise ValueError()
+        except RuntimeError:
+            raise
+        except Exception:
+            raise RuntimeError('Could not read Telegram updates; check token and connectivity') from None
+        chats={u['message']['chat']['id'] for u in data['result'] if 'message' in u and u['message']['chat']['type']=='private'}
+        if chats:
+            break
+        print('Waiting for a private hello message...',flush=True)
     if not chats:
         print('Open your bot in Telegram, press Start and send hello, then run again.')
         raise SystemExit(1)
