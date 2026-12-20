@@ -42,7 +42,7 @@ def plan(test=False):
         cap=load_config()['max_messages_per_day']
         state=json.loads(STATE.read_text()) if STATE.exists() else {}
         now=pd.Timestamp.now(tz='UTC')
-        messages=reserve(state,['TEST ONLY — BTCUSD alert bot connected. No trade or real signal.'],cap,now)
+        messages=reserve(state,['TEST ONLY — BTCUSD alert bot connected. No trade or real signal.'],cap,now,'test')
         write(state,messages,STATE,OUTBOX)
         return
     if not c['enabled']:
@@ -76,7 +76,7 @@ def plan(test=False):
             state['last_error_notice'] = now.isoformat()
     from custom_alerts import load_config
     cap=load_config()['max_messages_per_day']
-    messages=reserve(state,[text] if text else [],cap,now)
+    messages=reserve(state,[text] if text else [],cap,now,'legacy')
     write(state,messages,STATE,OUTBOX)
 
 
@@ -96,6 +96,10 @@ def send():
     for body in messages:
         if queued.get('reserved_day') and queued['reserved_day']!=pd.Timestamp.now(tz='UTC').strftime('%Y-%m-%d'):
             logging.warning('Reservation day expired; remaining messages dropped'); return
+        if isinstance(body,dict):
+            if pd.Timestamp.now(tz='UTC')>pd.Timestamp(body['expires_at']):
+                logging.warning('Paper setup expired before send; dropped'); continue
+            body=body['body']
         try:
             r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage',json={'chat_id':chat,'text':body},timeout=25)
             ok = r.status_code == 200 and r.json().get('ok') is True
@@ -110,10 +114,13 @@ if __name__ == '__main__':
     logging.Formatter.converter = time.gmtime
     logging.basicConfig(level=logging.INFO, format='%(asctime)s UTC %(levelname)s %(message)s')
     parser = argparse.ArgumentParser()
-    parser.add_argument('mode', choices=['plan','test','send','custom'])
+    parser.add_argument('mode', choices=['plan','test','send','custom','auto'])
     args = parser.parse_args()
     try:
-        if args.mode=='custom':
+        if args.mode=='auto':
+            from runtime import plan as auto_plan
+            auto_plan(STATE,OUTBOX)
+        elif args.mode=='custom':
             from custom_alerts import plan as custom_plan
             custom_plan(STATE,OUTBOX)
         elif args.mode=='send': send()

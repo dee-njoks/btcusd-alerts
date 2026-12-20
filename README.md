@@ -1,6 +1,6 @@
-# BTCUSD observation alerts
+# BTCUSD observation and paper price-action alerts
 
-**No buy/sell strategy qualified.** The losing RSI-pullback strategy is preserved in `strategy.py` / `backtest.py` with `config.json` → `enabled: false`. The new research candidate failed the locked final test and robustness criteria. Nothing places trades or connects to Deriv/MT5. There are no broker credentials, brokerage API keys, or learned AI predictions.
+**The previous RSI and researched strategies remain disabled.** At the user's separate request, the uploaded MQL5 price-action rules now run as **EXPERIMENTAL — PAPER ONLY** Telegram setups using Deriv's public BTC/USD data. This new prototype has not demonstrated profitability. See [PRICE_ACTION.md](PRICE_ACTION.md) for its timing and MT5 differences. Nothing places trades or logs into an MT5 account. There are no broker credentials, brokerage API keys, or learned AI predictions.
 
 Custom Telegram observations run on free, standard GitHub Actions runners in this public repository. No laptop or personal server is needed. Only `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` belong in encrypted **repository Secrets**, never in files. The existing secrets and confirmed phone connection are reused.
 
@@ -15,9 +15,9 @@ Read [research_report.md](research_report.md) for all families, failed gates, ye
 
 Official guides: [GitHub Mobile editing](https://github.blog/changelog/2023-05-11-edit-workflow-files-on-github-mobile/), [editing files](https://docs.github.com/en/repositories/working-with-files/managing-files/editing-files).
 
-## Price levels: your choice, initially empty
+## Price levels: one-shot round-number watches
 
-Replace `price_levels: []` in `alerts.yml` with your own list, for example:
+Four one-shot watches are configured: below 43,000/44,000 and above 45,000/46,000, based on the earlier setup quote around 44,495. These are static round numbers, not support/resistance or trade recommendations. A first check seeds each level; already-passed levels do not send retrospective crossings. Edit the list to your own levels, for example:
 
 ```yaml
 price_levels:
@@ -68,23 +68,28 @@ One summary per scheduled UTC day; a delay up to `grace_minutes` is allowed, inc
 
 ## Schedule, cap, state and reliability
 
-- Checks are scheduled at minutes **07, 22, 37, 52** every hour. **GitHub cron can be delayed by several minutes or jobs can be dropped. This is not a scalping tool, tick stream, execution service, or guaranteed 24/7 monitor.** [GitHub schedule limitations](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+- The workflow is scheduled every **five minutes**. Custom observations are throttled to about every 15 minutes; the M5 paper worker waits at most 305 seconds for a fresh close if it starts late. **GitHub cron can be delayed by several minutes or jobs can be dropped. This is not continuous MT5 tick monitoring, a scalping execution service, or guaranteed 24/7 coverage.** Expired paper setups are dropped. [GitHub schedule limitations](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
 - Quotes and history come from **Bitstamp**, then **Coinbase**, then **Kraken**, with three request attempts and backoff. No public-data API key. Quote timestamps must be within five minutes; the newest hourly candle must be closed and current. Continuity and OHLC validity are checked. Kraken's 720-bar history can be too short for the complete 30-day rolling-range baseline; price/breakout checks can still work there.
 - When the source changes or snapshots are more than 45 minutes apart, crossings rebaseline silently. Missing crossings are never fabricated from another venue's price or replayed after an outage. Compare all observations with Deriv's live CFD quotes/spread: these are exchange spot prices.
-- `max_messages_per_day: 10` is a shared UTC-day reservation cap for **all observation alerts, data errors, manual tests, and the disabled legacy strategy path**. Lower it, or set it to 0 to silence delivery; explicit increases up to 100 are supported. Reserved but undelivered messages still use budget. A delayed send is dropped if its reservation day has expired; phone arrival time remains outside the bot's control.
+- `max_messages_per_day: 10` is a shared UTC-day reservation cap for **observations, M5 paper setups, data errors, volume review, manual tests, and the disabled legacy strategy path**. Lower it, or set it to 0 to silence delivery; explicit increases up to 100 are supported. Reserved but undelivered messages still use budget. A delayed send is dropped if its reservation day has expired; phone arrival time remains outside the bot's control.
 - Each alert has cooldown state. All runtime messages reserve their events and daily budget in `state.json`; GitHub commits that state **before sending**. Runs are serialized. A rejected Git push stops delivery. Do not delete/reset/roll back state, since that would erase one-shot history and budget.
 - At-most-once **send attempts**, not guaranteed delivery: a crash after reservation or uncertain Telegram timeout can lose a message. Ambiguous Telegram sends are never retried. A failed batch can leave later reserved messages unsent. Alerts suppressed by cap/cooldown are discarded, not queued for the next day.
 - All-source data errors generate at most one short error notice per six hours, subject to the same daily cap. Invalid YAML/config fails with an Actions error rather than using guesses. Every check logs source, price, message count, or a sanitized error without tokens/chat IDs.
 - Scheduled workflows in inactive public repositories can be disabled by GitHub after 60 days without activity. Review Actions periodically. Free infrastructure and API availability are not guaranteed. No paid runners/services are used.
-- Normal operation needs only Python 3.11+, requests, pandas, numpy, and the small PyYAML safe parser. State contains prices/timestamps/counters, never credentials.
+- Normal operation uses Python 3.11+, requests, pandas, numpy, PyYAML safe parsing, and websockets for the credential-free Deriv public feed. State contains prices/timestamps/counters, never credentials.
+
+## First-week message-volume review
+
+The enabled `volume_review` in `alerts.yml` sends one Telegram summary after seven days of monitoring, subject to the same cap. State retains 14 UTC dates of reservation totals and categories, including zero-message checks. Earlier setup/test messages are marked `pre_monitor` and excluded from the new monitoring count. Edge UTC dates are partial; reservations include delivery failures and are an upper bound on messages actually received. The review reports price/volatility/breakout/paper-setup counts and peak daily volume. It does not automatically change thresholds. If busy, raise volatility multipliers or per-alert cooldowns. Set `volume_review.enabled: false` to turn the review off.
 
 ## Turn things off / test
 
 - **One alert:** set its `enabled: false` in `alerts.yml` and commit.
-- **All custom checks:** top-level `enabled: false` in `alerts.yml`.
+- **All alerts:** top-level `enabled: false` in `alerts.yml`.
+- **Only M5 paper setups:** `enabled: false` in `price_action.yml`.
 - **All scheduled execution:** **Actions → BTCUSD alerts → ⋯ → Disable workflow**.
-- **Manual connection test:** **Actions → BTCUSD alerts → Run workflow → mode: test**. The TEST ONLY message consumes one daily budget slot. `custom` evaluates observations without generating fake crossings.
-- **Buy/sell signals:** already OFF. Keep `config.json` → `enabled: false` and `experimental_strategy.json` → `enabled: false`. The scheduled workflow only calls custom observations; it never calls the legacy strategy evaluator. No new trading strategy is deployed.
+- **Manual connection test:** **Actions → BTCUSD alerts → Run workflow → mode: test**. The TEST ONLY message consumes one daily budget slot. `custom` evaluates observations now; `auto` includes the next fresh M5 paper check.
+- **Previous RSI/research buy/sell strategies:** still OFF. Keep `config.json` → `enabled: false` and `experimental_strategy.json` → `enabled: false`. The separately uploaded MQL prototype is not a research-qualified strategy; its paper-only switch is enforced in Python.
 
 ## Research and audit
 

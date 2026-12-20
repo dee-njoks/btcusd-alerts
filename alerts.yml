@@ -4,15 +4,33 @@ enabled: true
 max_messages_per_day: 10
 error_cooldown_hours: 6
 
-# No price levels are enabled until you choose your own numbers.
-price_levels: []
-# Example (replace [] above with the following indented list):
-#   - id: my-100k-watch
-#     enabled: true
-#     direction: above       # above or below
-#     price: 100000
-#     repeat: false          # false = one-shot; true = alert on each new crossing
-#     cooldown_minutes: 360
+# Neutral round-number watches around the setup quote (~44,495 USD).
+# These are not technical support/resistance claims or trade recommendations.
+price_levels:
+  - id: round-43000-below
+    enabled: true
+    direction: below
+    price: 43000
+    repeat: false
+    cooldown_minutes: 1440
+  - id: round-44000-below
+    enabled: true
+    direction: below
+    price: 44000
+    repeat: false
+    cooldown_minutes: 1440
+  - id: round-45000-above
+    enabled: true
+    direction: above
+    price: 45000
+    repeat: false
+    cooldown_minutes: 1440
+  - id: round-46000-above
+    enabled: true
+    direction: above
+    price: 46000
+    repeat: false
+    cooldown_minutes: 1440
 
 volatility:
   - id: hourly-atr-warning
@@ -43,3 +61,9 @@ daily_summary:
   time_utc: '00:15'
   grace_minutes: 120
   cooldown_minutes: 1200
+
+# One automatic volume-review message, subject to the same daily safety cap.
+# It reports counts; it never changes levels, thresholds, or trading strategies.
+volume_review:
+  enabled: true
+  after_days: 7

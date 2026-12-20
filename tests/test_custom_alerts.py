@@ -13,6 +13,7 @@ from delivery import reserve
 class CustomTests(unittest.TestCase):
     def setUp(self):
         self.c=load_config()
+        self.c['price_levels']=[]
         self.c['volatility']=[]; self.c['breakout_watch']=[]
         self.now=pd.Timestamp('2026-12-18T12:07Z')
         idx=pd.date_range(end=self.now.floor('h')-pd.Timedelta(hours=1),periods=1000,freq='h')
@@ -117,6 +118,23 @@ class CustomTests(unittest.TestCase):
         self.assertEqual(len(self.check(100)),1)
         self.assertEqual(self.state['custom_alerts']['daily-summary']['day'],'2026-12-18')
         self.assertEqual(self.check(100,15),[])
+
+    def test_volume_review_once_after_seven_days_and_budgeted(self):
+        self.check(100)
+        reserve(self.state,['observation'],10,self.now,'price')
+        self.assertEqual(self.check(100,6*1440),[])
+        messages=self.check(100,7*1440)
+        self.assertEqual(len(messages),1)
+        self.assertIn('Price 1',messages[0])
+        self.assertEqual(self.check(100,7*1440+15),[])
+        self.assertEqual(self.state['delivery']['reserved_count'],1)
+
+    def test_daily_history_retains_zero_days_and_pre_monitor_counts(self):
+        state={'delivery':{'day':'2026-12-17','reserved_count':3}}
+        reserve(state,[],10,self.now)
+        history=state['delivery']['history']
+        self.assertEqual(history['2026-12-17']['categories']['pre_monitor'],3)
+        self.assertEqual(history['2026-12-18']['total'],0)
 
 
 if __name__=='__main__': unittest.main()

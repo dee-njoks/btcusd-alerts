@@ -40,6 +40,10 @@ def load_config(path='alerts.yml'):
     summary=c.get('daily_summary',{})
     if not isinstance(summary.get('enabled'),bool) or not re.fullmatch(r'([01][0-9]|2[0-3]):[0-5][0-9]',str(summary.get('time_utc'))): raise ValueError('Invalid daily summary time_utc/enabled')
     if not isinstance(summary.get('grace_minutes'),(int,float)) or not 0<summary['grace_minutes']<=1440 or not isinstance(summary.get('cooldown_minutes'),(int,float)) or not np.isfinite(summary['cooldown_minutes']) or summary['cooldown_minutes']<0: raise ValueError('Invalid summary grace/cooldown')
+    review=c.get('volume_review',{'enabled':False})
+    if not isinstance(review.get('enabled'),bool): raise ValueError('volume_review.enabled must be true/false')
+    if review['enabled']:
+        if type(review.get('after_days')) is not int or not 1<=review['after_days']<=13: raise ValueError('volume_review.after_days must be 1 to 13')
     return c
 
 
@@ -113,14 +117,15 @@ def evaluate(c,state,snap,now):
     price=snap['price']; d=snap['bars']; source=snap['source']
     suffix=f"\n{source} spot | {snap['quote_time']:%Y-%m-%d %H:%M} UTC"
     candidates=[]; all_levels=levels(d,now)
+    reserve(state,[],c['max_messages_per_day'],now)  # record zero-message days too
     prior=state.get('custom_snapshot')
     # Venue switches and gaps >45 min rebaseline: never invent a crossing across
     # different venue prices or a prolonged outage.
     comparable=prior and prior['source']==source and 0<(now-pd.Timestamp(prior['at'])).total_seconds()<=45*60
     previous=prior['price'] if comparable else None
 
-    def add(saved,body,cooldown,extra=None):
-        if ready(saved,now,cooldown): candidates.append((saved,body+suffix,extra or {}))
+    def add(saved,body,cooldown,extra=None,category='other'):
+        if ready(saved,now,cooldown): candidates.append((saved,body+suffix,extra or {},category))
 
     for a in c['price_levels']:
         if not a['enabled']: continue
@@ -128,7 +133,7 @@ def evaluate(c,state,snap,now):
         side=1 if a['direction']=='above' else -1
         crossed=previous is not None and side*(previous-a['price'])<=0 and side*(price-a['price'])>0
         if saved.get('observed') and crossed and (a['repeat'] or not saved.get('fired')):
-            add(saved,f"BTCUSD crossed {a['direction']} {a['price']:,.0f} (price now {price:,.0f}).",a['cooldown_minutes'],{'fired':True})
+            add(saved,f"BTCUSD crossed {a['direction']} {a['price']:,.0f} (price now {price:,.0f}).",a['cooldown_minutes'],{'fired':True},'price')
         saved['observed']=True
     ratios=volatility(d)
     for a in c['volatility']:
@@ -141,7 +146,7 @@ def evaluate(c,state,snap,now):
         # rebaseline silently rather than inventing a new event.
         if (comparable or prior is None) and active and not saved.get('active',False):
             label='1H ATR' if a['metric']=='atr_1h' else '24H range'
-            add(saved,f"BTCUSD big move: {label} is {ratio:.2f}x its prior 30-day average (threshold {a['multiplier']:g}x).",a['cooldown_minutes'])
+            add(saved,f"BTCUSD big move: {label} is {ratio:.2f}x its prior 30-day average (threshold {a['multiplier']:g}x).",a['cooldown_minutes'],category='volatility')
         saved['active']=active
     for a in c['breakout_watch']:
         if not a['enabled'] or a['period'] not in all_levels: continue
@@ -151,7 +156,7 @@ def evaluate(c,state,snap,now):
             side=1 if direction=='above' else -1; key='high' if side==1 else 'low'
             saved=alert_state(state,f"breakout:{a['id']}:{direction}",{'period':a['period'],'direction':direction})
             if saved.get('period') and previous is not None and side*(previous-level[key])<=0 and side*(price-level[key])>0:
-                add(saved,f"BTCUSD broke {direction} previous {a['period']}'s {key} {level[key]:,.0f} (price now {price:,.0f}).",a['cooldown_minutes'])
+                add(saved,f"BTCUSD broke {direction} previous {a['period']}'s {key} {level[key]:,.0f} (price now {price:,.0f}).",a['cooldown_minutes'],category='breakout')
             saved['period']=level['key']
     a=c['daily_summary']
     if a['enabled']:
@@ -163,10 +168,26 @@ def evaluate(c,state,snap,now):
             prior24=d.loc[d.index+pd.Timedelta(hours=1)<=now-pd.Timedelta(hours=24)]
             change=(price/prior24.close.iloc[-1]-1)*100 if len(prior24) else float('nan')
             keytext='; '.join(f"prev {k}: H {v['high']:,.0f} / L {v['low']:,.0f}" for k,v in all_levels.items())
-            add(saved,f"BTCUSD daily: {price:,.0f} | approx 24H {change:+.2f}%\n{keytext}",a['cooldown_minutes'],{'day':summary_day})
+            add(saved,f"BTCUSD daily: {price:,.0f} | approx 24H {change:+.2f}%\n{keytext}",a['cooldown_minutes'],{'day':summary_day},'summary')
+    review=c.get('volume_review',{'enabled':False})
+    review_start=pd.Timestamp(state['delivery']['monitoring_started'])
+    if review['enabled'] and now>=review_start+pd.Timedelta(days=review['after_days']):
+        saved=alert_state(state,'volume-review',{'after_days':review['after_days']})
+        if not saved.get('reviewed'):
+            history={day:r for day,r in state['delivery']['history'].items() if day>=review_start.strftime('%Y-%m-%d')}
+            counts={}
+            for record in history.values():
+                for category,count in record['categories'].items():
+                    if category!='pre_monitor': counts[category]=counts.get(category,0)+count
+            daily=[r['total']-r['categories'].get('pre_monitor',0) for r in history.values()]
+            body=(f"BTCUSD first-week volume: {sum(counts.values())} reserved messages across {len(history)} UTC dates (edge dates partial).\n"
+                  f"Price {counts.get('price',0)} | Volatility {counts.get('volatility',0)} | Breakout {counts.get('breakout',0)} | Paper setups {counts.get('price_action',0)}\n"
+                  f"Peak daily {max(daily,default=0)} / cap {c['max_messages_per_day']}. Counts include failed/uncertain delivery attempts.\n"
+                  'If too frequent, raise multipliers/cooldowns in alerts.yml. No settings changed.')
+            add(saved,body,0,{'reviewed':True},'review')
     accepted=[]
-    for saved,body,extra in candidates:
-        if reserve(state,[body],c['max_messages_per_day'],now):
+    for saved,body,extra,category in candidates:
+        if reserve(state,[body],c['max_messages_per_day'],now,category):
             saved.update(extra); saved['last_reserved']=now.isoformat(); accepted.append(body)
         else: logging.info('Daily message cap reached; event dropped')
     state['custom_snapshot']={'source':source,'price':price,'at':now.isoformat()}
@@ -185,9 +206,9 @@ def plan(state_path='state.json',outbox_path='outbox.json',now=None):
         logging.info('Custom checks: source=%s price=%.2f messages=%d',snap['source'],snap['price'],len(messages))
     except Exception as e:
         logging.error('Custom data/evaluation failed (%s)',type(e).__name__)
-        last=state.get('custom_error_reserved')
+        last=state.get('data_error_reserved',state.get('custom_error_reserved'))
         messages=[]
         if not last or (now-pd.Timestamp(last)).total_seconds()>=c['error_cooldown_hours']*3600:
-            messages=reserve(state,[f'BTCUSD data error: checks skipped. Sources unavailable: Bitstamp/Coinbase/Kraken.\n{now:%Y-%m-%d %H:%M} UTC'],c['max_messages_per_day'],now)
-            if messages: state['custom_error_reserved']=now.isoformat()
+            messages=reserve(state,[f'BTCUSD data error: checks skipped. Sources unavailable: Bitstamp/Coinbase/Kraken.\n{now:%Y-%m-%d %H:%M} UTC'],c['max_messages_per_day'],now,'data_error')
+            if messages: state['data_error_reserved']=now.isoformat()
     write(state,messages,state_path,outbox_path)

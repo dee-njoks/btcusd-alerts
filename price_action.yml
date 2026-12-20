@@ -1,0 +1,14 @@
+# User-supplied MQL5 rules, ported to Python; no MT5 account login or orders.
+enabled: false
+paper_only: true
+symbol: cryBTCUSD
+reward_multiple: 2.0
+risk_percent: 0.5
+example_balance: 1000
+max_spread_atr: 0.15
+max_price_move_atr: 0.35
+max_signal_age_seconds: 30
+max_quote_age_seconds: 10
+max_wait_seconds: 305
+cooldown_minutes: 60
+error_cooldown_hours: 6

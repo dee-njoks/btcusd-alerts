@@ -48,6 +48,7 @@ def report():
     lines += ['',f"Chosen candidate total trades: **{total}** (minimum 100); final trades: **{f['test']['trades']}** (minimum 30).",
               'Exactly **32 distinct strategy configurations plus one buy-and-hold benchmark = 33 configurations**. Repeated split evaluations do not count as new parameter variants.',
               'Audit trail: preregistered engine/plan commit `a8cf831`; frozen selection committed in `a93e727` before final evaluation. No final-driven threshold or candidate changes followed.']
+    lines += ['', 'Deployment note: the separately user-supplied MQL5 price-action prototype is outside this frozen research cohort. Its experimental paper-only alerts do not constitute a pass of these criteria or a new profitability result. Earlier RSI/research candidates remain disabled.']
     with Path('research_report.md').open('a',encoding='utf-8') as stream: stream.write('\n'.join(lines)+'\n')
 
 
