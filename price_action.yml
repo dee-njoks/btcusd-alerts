@@ -1,5 +1,5 @@
 # User-supplied MQL5 rules, ported to Python; no MT5 account login or orders.
-enabled: false
+enabled: true
 paper_only: true
 symbol: cryBTCUSD
 reward_multiple: 2.0
