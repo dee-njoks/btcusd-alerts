@@ -1,0 +1,69 @@
+{
+  "date_eat": "2026-12-20",
+  "start_utc": "2026-12-19 21:00:00+00:00",
+  "end_utc": "2026-12-20 04:00:00+00:00",
+  "strategy_config": {
+    "enabled": true,
+    "paper_only": true,
+    "symbol": "cryBTCUSD",
+    "reward_multiple": 2.0,
+    "risk_percent": 0.5,
+    "example_balance": 1000,
+    "max_spread_atr": 0.15,
+    "max_price_move_atr": 0.35,
+    "max_signal_age_seconds": 30,
+    "max_quote_age_seconds": 10,
+    "max_wait_seconds": 305,
+    "cooldown_minutes": 60,
+    "error_cooldown_hours": 6
+  },
+  "data_sha256": "527ac707be8de7f023dc34c40c88ff6412f3b9fde7a4f7bed8129bda4607dd23",
+  "scenarios": {
+    "No extra fees/slippage; modeled $1.50 spread": {
+      "starting_balance": 1000,
+      "ending_balance": 1000,
+      "pnl": 0,
+      "return_pct": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": 0,
+      "counts": {
+        "no confirmed setup": 84
+      },
+      "eligible_alerts": 0,
+      "assumed_spread_usd": 1.5,
+      "fee_per_side": 0,
+      "slippage_per_side": 0,
+      "modeled_fees": 0.0,
+      "modeled_slippage": 0.0,
+      "max_notional_to_equity": 0.0,
+      "max_close_mark_drawdown": 0.0,
+      "ledger": [],
+      "alerts": []
+    },
+    "Cost stress: 0.10% fee + 0.05% slippage per side": {
+      "starting_balance": 1000,
+      "ending_balance": 1000,
+      "pnl": 0,
+      "return_pct": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate": 0,
+      "counts": {
+        "no confirmed setup": 84
+      },
+      "eligible_alerts": 0,
+      "assumed_spread_usd": 1.5,
+      "fee_per_side": 0.001,
+      "slippage_per_side": 0.0005,
+      "modeled_fees": 0.0,
+      "modeled_slippage": 0.0,
+      "max_notional_to_equity": 0.0,
+      "max_close_mark_drawdown": 0.0,
+      "ledger": [],
+      "alerts": []
+    }
+  }
+}
