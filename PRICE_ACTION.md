@@ -29,7 +29,7 @@ MT5 lots require your contract's BTC-per-lot; no lot value is guessed. Every pap
 
 ## Free-cloud timing
 
-GitHub runs `bot.py auto` on a five-minute cron. If it starts too late for the current 30-second window, it waits for the next five-minute boundary, then fetches fresh data. The wait is bounded (305 seconds), and jobs time out after ten minutes. Shared concurrency and commit-before-send state prevent duplicate attempts.
+GitHub runs `bot.py auto` on a five-minute cron. If it starts too late for the current 30-second window, it waits for the next five-minute boundary, then fetches fresh data. The wait is bounded (305 seconds), and jobs time out after ten minutes. Queued runs check out the latest `main` when they start, rather than stale state pinned to the event SHA. Shared concurrency and commit-before-send state prevent duplicate attempts.
 
 This is **best-effort closed-candle evaluation**, not continuous live-tick monitoring or guaranteed low latency. GitHub can delay/drop runs; pending jobs can be replaced under concurrency. Signals can be skipped. An alert can also arrive on a phone after its printed expiry: **skip expired setups**. If a Git push fails, nothing is sent. An uncertain Telegram send is not retried.
 
@@ -41,6 +41,6 @@ The observation alerts in `alerts.yml` remain independent: volatility/breakout w
 
 ## Quality checks and limits
 
-Unit checks cover mirrored patterns, causal higher-timeframe aggregation, forming/future-bar exclusion, expiry, spread/chase/gap rejection, bounded waiting, deduplication, the daily cap, and rejecting account/trading requests. `verify_price_action_parity.py` compiles only the uploaded pure calculation core as C++ and compares 2,014 golden/random cases against Python. This is **not MT5 compilation**, broker contract verification or a historical performance backtest. No new profitability claim is made, and the old locked research holdout is not reused to tune this prototype.
+Unit checks cover mirrored patterns, causal higher-timeframe aggregation, forming/future-bar exclusion, expiry, spread/chase/gap rejection, bounded waiting, deduplication, the daily cap, and rejecting account/trading requests. An invalid paper-module config disables that module for the run while preserving custom observations; it cannot enable real orders. `verify_price_action_parity.py` compiles only the uploaded pure calculation core as C++ and compares 2,014 golden/random cases against Python. This is **not MT5 compilation**, broker contract verification or a historical performance backtest. No new profitability claim is made, and the old locked research holdout is not reused to tune this prototype.
 
 Official references: [Deriv public data workflow](https://developers.deriv.com/docs/workflows/), [ticks history](https://developers.deriv.com/docs/data/ticks-history/), [tick stream](https://developers.deriv.com/docs/data/ticks/), [MT5 API limitations](https://legacy-docs.deriv.com/docs/mt5), [GitHub schedule limitations](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).

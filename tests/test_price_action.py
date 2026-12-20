@@ -120,5 +120,19 @@ class PriceActionTests(unittest.TestCase):
         self.assertEqual(tick['epoch'],1203)
         self.assertEqual(sum('ticks_history' in r for r in requests),2)
 
+    def test_invalid_paper_config_does_not_disable_custom_delivery(self):
+        _,_,now=example(); folder=Path('tests/_runtime')/uuid.uuid4().hex; folder.mkdir(parents=True)
+        state=folder/'state.json'; out=folder/'outbox.json'
+        def custom(*args):
+            state.write_text(json.dumps({'delivery':{'day':now.strftime('%Y-%m-%d'),'reserved_count':1}}))
+            out.write_text(json.dumps({'messages':['custom observation']}))
+        try:
+            with patch('runtime.custom_plan',side_effect=custom),patch('runtime.pa_config',side_effect=ValueError('invalid config')),patch('runtime.fetch') as fetch:
+                plan(state,out,clock=lambda:now)
+                fetch.assert_not_called()
+            self.assertEqual(json.loads(out.read_text())['messages'],['custom observation'])
+        finally:
+            state.unlink(missing_ok=True); out.unlink(missing_ok=True); folder.rmdir()
+
 
 if __name__=='__main__': unittest.main()

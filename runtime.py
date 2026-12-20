@@ -25,7 +25,7 @@ def wait_for_close(c,clock=lambda:pd.Timestamp.now(tz='UTC'),sleep=time.sleep):
 
 def plan(state_path='state.json',outbox_path='outbox.json',wait=True,clock=lambda:pd.Timestamp.now(tz='UTC')):
     out=Path(outbox_path); out.unlink(missing_ok=True)
-    c=load_config(); p=pa_config(); now=clock()
+    c=load_config(); now=clock()
     state=json.loads(Path(state_path).read_text()) if Path(state_path).exists() else {}
     if not c['enabled']:
         logging.info('All alerts globally disabled'); return
@@ -37,6 +37,12 @@ def plan(state_path='state.json',outbox_path='outbox.json',wait=True,clock=lambd
         state['last_custom_check']=now.isoformat()
         if out.exists(): queued=json.loads(out.read_text()).get('messages',[])
     reserve(state,[],c['max_messages_per_day'],now)
+    try:
+        p=pa_config()
+    except Exception as e:
+        logging.error('Paper module configuration invalid (%s); custom observations continue',type(e).__name__)
+        write(state,queued,state_path,outbox_path)
+        return
     if p['enabled'] and state['delivery']['reserved_count']<c['max_messages_per_day']:
         if wait: wait_for_close(p,clock=clock)
         now=clock()

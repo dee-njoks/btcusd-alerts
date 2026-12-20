@@ -24,6 +24,10 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Queued events otherwise pin an older event SHA/state, even when
+          # concurrency serializes runs. Always read current state at job start.
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -46,7 +50,7 @@ jobs:
           git add state.json
           if ! git diff --cached --quiet; then
             git commit -m 'Persist candle and notification reservations [skip ci]'
-            git push
+            git push origin HEAD:main
           fi
       - name: Deliver once
         run: python bot.py send
