@@ -422,3 +422,5 @@ Exactly **32 distinct strategy configurations plus one buy-and-hold benchmark = 
 Audit trail: preregistered engine/plan commit `a8cf831`; frozen selection committed in `a93e727` before final evaluation. No final-driven threshold or candidate changes followed.
 
 Deployment note: the separately user-supplied MQL5 price-action prototype is outside this frozen research cohort. Its experimental paper-only alerts do not constitute a pass of these criteria or a new profitability result. Earlier RSI/research candidates remain disabled.
+
+Reproducibility: the upstream download changed after this study. `research_inputs/bitstamp_frozen.csv.gz` preserves the exact original processed input, including repaired gaps, under the previously committed data hash. Audit checks that immutable snapshot; no final strategy simulation was repeated. Snapshot licence and attribution are in `research_inputs/README.md`.

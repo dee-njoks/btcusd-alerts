@@ -1,8 +1,11 @@
 """Audit frozen research; never rerun a final-test strategy simulation."""
 import argparse
 import hashlib
+import gzip
+import io
 import json
 from pathlib import Path
+import pandas as pd
 from research import PLAN,ROOT,digest,render,dataset,pf
 
 
@@ -19,11 +22,12 @@ def audit(verify_data=False):
         assert f['checks'][name+'_pf']==(pf(st)>=p['minimum_profit_factor_each_split'])
     assert f['passed']==all(f['checks'].values())
     if verify_data:
-        raw,_=dataset(p)
-        # Pandas' default CSV newline differs across OS. Match the frozen Windows
-        # serialization while leaving values, row order and timestamps unchanged.
-        hashes={hashlib.sha256(raw.to_csv(lineterminator=nl).encode()).hexdigest() for nl in ['\n','\r\n']}
-        assert s['data_hash'] in hashes,'Frozen input data changed'
+        payload=gzip.decompress(Path('research_inputs/bitstamp_frozen.csv.gz').read_bytes())
+        assert hashlib.sha256(payload).hexdigest()==s['data_hash'],'Frozen input data changed'
+        raw=pd.read_csv(io.BytesIO(payload),index_col=0)
+        assert len(raw)==s['rows'],'Frozen row count changed'
+        index=pd.to_datetime(raw.index,utc=True)
+        assert (index.to_series().diff().dropna()==pd.Timedelta(hours=1)).all(),'Frozen hourly gaps'
     experiment=json.loads(Path('experimental_strategy.json').read_text())
     assert experiment['enabled']==f['passed']
     assert not json.loads(Path('config.json').read_text())['enabled'],'Legacy RSI must remain disabled'
@@ -49,6 +53,7 @@ def report():
               'Exactly **32 distinct strategy configurations plus one buy-and-hold benchmark = 33 configurations**. Repeated split evaluations do not count as new parameter variants.',
               'Audit trail: preregistered engine/plan commit `a8cf831`; frozen selection committed in `a93e727` before final evaluation. No final-driven threshold or candidate changes followed.']
     lines += ['', 'Deployment note: the separately user-supplied MQL5 price-action prototype is outside this frozen research cohort. Its experimental paper-only alerts do not constitute a pass of these criteria or a new profitability result. Earlier RSI/research candidates remain disabled.']
+    lines += ['', 'Reproducibility: the upstream download changed after this study. `research_inputs/bitstamp_frozen.csv.gz` preserves the exact original processed input, including repaired gaps, under the previously committed data hash. Audit checks that immutable snapshot; no final strategy simulation was repeated. Snapshot licence and attribution are in `research_inputs/README.md`.']
     with Path('research_report.md').open('a',encoding='utf-8') as stream: stream.write('\n'.join(lines)+'\n')
 
 

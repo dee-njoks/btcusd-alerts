@@ -99,6 +99,8 @@ def decide(raw,tick,c,now):
     return dict(side=side,kind=kind,name=name,entry=entry,sl=sl,tp=tp,atr=atr,
                 h1=h,m15=m,close=close_time,expires=close_time+pd.Timedelta(seconds=c['max_signal_age_seconds']),
                 skip=b[1].close+side*c['max_price_move_atr']*atr,
+                entry_low=b[1].close-c['max_price_move_atr']*atr,
+                entry_high=b[1].close+c['max_price_move_atr']*atr,
                 quantity=c['example_balance']*c['risk_percent']/100/distance,
                 max_spread=c['max_spread_atr']*atr),'setup'
 
@@ -109,7 +111,7 @@ def message(s,c):
     return (f"EXPERIMENTAL — PAPER ONLY\nBTCUSD {direction} | M5 | {s['name']}\n"
             f"H1 {trend(s['h1'])} | M15 {trend(s['m15'])}\n"
             f"Entry: {s['entry']:,.3f}\nSL: {s['sl']:,.3f}\nTP: {s['tp']:,.3f}\nR:R 1:{c['reward_multiple']:g}\n"
-            f"Skip {'above' if s['side']==1 else 'below'} {s['skip']:,.3f}; MT5 spread must be <= {s['max_spread']:.3f}.\n"
+            f"Skip outside {s['entry_low']:,.3f}–{s['entry_high']:,.3f}; MT5 spread must be <= {s['max_spread']:.3f}.\n"
             f"Example ${c['example_balance']:g} at {c['risk_percent']:g}% risk: {s['quantity']:.6f} BTC before costs.\n"
             'Formula: balance × risk fraction / |entry − SL|. Check broker BTC-per-lot.\n'
             f"Closed {s['close']:%Y-%m-%d %H:%M:%S} UTC; expires {s['expires']:%H:%M:%S} UTC.\n"
