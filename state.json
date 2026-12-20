@@ -17,11 +17,11 @@
     },
     "breakout:previous-day-breakout:above": {
       "definition": "8a3dfb30d6175770",
-      "period": "2026-12-19T00:00:00+00:00"
+      "period": "2026-12-20T00:00:00+00:00"
     },
     "breakout:previous-day-breakout:below": {
       "definition": "afd7c454a137b1bf",
-      "period": "2026-12-19T00:00:00+00:00"
+      "period": "2026-12-20T00:00:00+00:00"
     },
     "breakout:previous-week-breakout:above": {
       "definition": "6c9f53cfbddd3315",
@@ -34,7 +34,7 @@
   },
   "custom_snapshot": {
     "source": "bitstamp",
-    "price": 47052.0,
-    "at": "2026-12-19T23:46:35.722158+00:00"
+    "price": 46881.94,
+    "at": "2026-12-20T00:11:44.942406+00:00"
   }
 }
