@@ -3,7 +3,7 @@
   "last_source": "kraken",
   "delivery": {
     "day": "2026-12-21",
-    "reserved_count": 1,
+    "reserved_count": 2,
     "migration_note": "Counts the two earlier successful Telegram setup/test messages before the shared budget was introduced.",
     "monitoring_started": "2026-12-20T19:38:36.946130+00:00",
     "history": {
@@ -20,9 +20,10 @@
         }
       },
       "2026-12-21": {
-        "total": 1,
+        "total": 2,
         "categories": {
-          "test": 1
+          "test": 1,
+          "price": 1
         }
       }
     }
@@ -62,7 +63,9 @@
     },
     "price:round-45000-above": {
       "definition": "229c569c25a48e68",
-      "observed": true
+      "observed": true,
+      "fired": true,
+      "last_reserved": "2026-12-21T22:53:20.601552+00:00"
     },
     "price:round-46000-above": {
       "definition": "aab57a6824ad91d5",
@@ -71,12 +74,12 @@
   },
   "custom_snapshot": {
     "source": "bitstamp",
-    "price": 44931.02,
-    "at": "2026-12-21T22:14:34.967360+00:00"
+    "price": 45086.45,
+    "at": "2026-12-21T22:53:20.601552+00:00"
   },
-  "last_custom_check": "2026-12-21T22:14:34.967360+00:00",
+  "last_custom_check": "2026-12-21T22:53:20.601552+00:00",
   "price_action": {
-    "last_evaluated_close": "2026-12-21T22:15:00+00:00",
+    "last_evaluated_close": "2026-12-21T22:55:00+00:00",
     "decision": "no confirmed setup"
   }
 }
