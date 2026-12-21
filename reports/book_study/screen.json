@@ -1,0 +1,247 @@
+{
+  "config": {
+    "enabled": false,
+    "demo_only": true,
+    "book": "The Candlestick Trading Bible (user-supplied PDF)",
+    "requested_net_target_usd": 1.0,
+    "planned_net_stop_usd": 0.1,
+    "reference_reward_multiple": 2,
+    "maximum_consecutive_losses_per_EAT_day": 2,
+    "maximum_losing_trades_per_EAT_day": 3,
+    "maximum_planned_daily_loss_usd": 0.3,
+    "maximum_alerts_per_UTC_day": 10,
+    "fee_per_side": 0.001,
+    "slippage_per_side": 0.0005,
+    "assumed_full_spread_usd": 1.5,
+    "sma_fast": 8,
+    "sma_slow": 21,
+    "slope_bars": 3,
+    "atr_period": 14,
+    "level_lookback": 20,
+    "target_room_lookback": 60,
+    "level_tolerance_atr": 0.25,
+    "stop_buffer_atr": 0.1,
+    "pin_tail_min_range_fraction": 0.6666666666666666,
+    "pin_tail_min_body_multiple": 2,
+    "pin_body_max_range_fraction": 0.3333333333333333,
+    "notes": "Research adaptation, not a literal formula supplied by the book. No automatic trading or live promotion. Net targets use modeled costs only; broker min lots/margin/stops and actual historical fees are unverified. Gaps can exceed planned stop/daily limits."
+  },
+  "fingerprint": "109e89595ab74f31ad5a9f6d7926477ab18414e41cf75f43528feef10f6bd31c",
+  "bounds": [
+    "2018-11-14 00:00:00+00:00",
+    "2022-12-01 00:00:00+00:00",
+    "2024-12-09 00:00:00+00:00",
+    "2026-12-18 00:00:00+00:00"
+  ],
+  "results": [
+    {
+      "id": "1H_pin_net0.2",
+      "hours": 1,
+      "pattern": "pin",
+      "target": 0.2,
+      "train": {
+        "trades": 173,
+        "win_rate": 0.2254335260115607,
+        "pf": 0.5820895522388411,
+        "pnl": -5.599999999999568,
+        "ending_balance": 994.4000000000004,
+        "max_close_drawdown": 0.006437118734902369,
+        "pattern_signals": 614,
+        "target_room_skips": 417
+      },
+      "validate": {
+        "trades": 83,
+        "win_rate": 0.1927710843373494,
+        "pf": 0.47761194029857734,
+        "pnl": -3.499999999999318,
+        "ending_balance": 996.5000000000007,
+        "max_close_drawdown": 0.0037988603418967035,
+        "pattern_signals": 292,
+        "target_room_skips": 185
+      }
+    },
+    {
+      "id": "1H_pin_net1.0",
+      "hours": 1,
+      "pattern": "pin",
+      "target": 1.0,
+      "train": {
+        "trades": 8,
+        "win_rate": 0.0,
+        "pf": 0.0,
+        "pnl": -0.7999999999999545,
+        "ending_balance": 999.2,
+        "max_close_drawdown": 0.0007999999999999545,
+        "pattern_signals": 614,
+        "target_room_skips": 604
+      },
+      "validate": {
+        "trades": 2,
+        "win_rate": 0.0,
+        "pf": 0.0,
+        "pnl": -0.1999999999999318,
+        "ending_balance": 999.8000000000001,
+        "max_close_drawdown": 0.0006061990112405854,
+        "pattern_signals": 292,
+        "target_room_skips": 290
+      }
+    },
+    {
+      "id": "1H_engulf_net0.2",
+      "hours": 1,
+      "pattern": "engulf",
+      "target": 0.2,
+      "train": {
+        "trades": 259,
+        "win_rate": 0.22007722007722008,
+        "pf": 0.5643564356435398,
+        "pnl": -8.800000000000864,
+        "ending_balance": 991.1999999999991,
+        "max_close_drawdown": 0.009098180363928033,
+        "pattern_signals": 1075,
+        "target_room_skips": 725
+      },
+      "validate": {
+        "trades": 69,
+        "win_rate": 0.17391304347826086,
+        "pf": 0.421052631578982,
+        "pnl": -3.2999999999994998,
+        "ending_balance": 996.7000000000005,
+        "max_close_drawdown": 0.0034993001399715507,
+        "pattern_signals": 379,
+        "target_room_skips": 283
+      }
+    },
+    {
+      "id": "1H_engulf_net1.0",
+      "hours": 1,
+      "pattern": "engulf",
+      "target": 1.0,
+      "train": {
+        "trades": 11,
+        "win_rate": 0.0,
+        "pf": 0.0,
+        "pnl": -1.1000000000000227,
+        "ending_balance": 998.9,
+        "max_close_drawdown": 0.0011000000000000228,
+        "pattern_signals": 1075,
+        "target_room_skips": 1060
+      },
+      "validate": {
+        "trades": 1,
+        "win_rate": 0.0,
+        "pf": 0.0,
+        "pnl": -0.10000000000002274,
+        "ending_balance": 999.9,
+        "max_close_drawdown": 0.00010000000000002273,
+        "pattern_signals": 379,
+        "target_room_skips": 378
+      }
+    },
+    {
+      "id": "4H_pin_net0.2",
+      "hours": 4,
+      "pattern": "pin",
+      "target": 0.2,
+      "train": {
+        "trades": 31,
+        "win_rate": 0.22580645161290322,
+        "pf": 0.5833333333334044,
+        "pnl": -0.9999999999997726,
+        "ending_balance": 999.0000000000002,
+        "max_close_drawdown": 0.0014336998878249263,
+        "pattern_signals": 106,
+        "target_room_skips": 70
+      },
+      "validate": {
+        "trades": 10,
+        "win_rate": 0.0,
+        "pf": 0.0,
+        "pnl": -0.9999999999998863,
+        "ending_balance": 999.0000000000001,
+        "max_close_drawdown": 0.0010077329378749581,
+        "pattern_signals": 47,
+        "target_room_skips": 36
+      }
+    },
+    {
+      "id": "4H_pin_net1.0",
+      "hours": 4,
+      "pattern": "pin",
+      "target": 1.0,
+      "train": {
+        "trades": 0,
+        "win_rate": 0,
+        "pf": null,
+        "pnl": 0.0,
+        "ending_balance": 1000.0,
+        "max_close_drawdown": 0.0,
+        "pattern_signals": 106,
+        "target_room_skips": 106
+      },
+      "validate": {
+        "trades": 0,
+        "win_rate": 0,
+        "pf": null,
+        "pnl": 0.0,
+        "ending_balance": 1000.0,
+        "max_close_drawdown": 0.0,
+        "pattern_signals": 47,
+        "target_room_skips": 47
+      }
+    },
+    {
+      "id": "4H_engulf_net0.2",
+      "hours": 4,
+      "pattern": "engulf",
+      "target": 0.2,
+      "train": {
+        "trades": 32,
+        "win_rate": 0.1875,
+        "pf": 0.46153846153841444,
+        "pnl": -1.4000000000003183,
+        "ending_balance": 998.5999999999997,
+        "max_close_drawdown": 0.001699490152954273,
+        "pattern_signals": 138,
+        "target_room_skips": 103
+      },
+      "validate": {
+        "trades": 10,
+        "win_rate": 0.3,
+        "pf": 0.8571428571426948,
+        "pnl": -0.10000000000013642,
+        "ending_balance": 999.8999999999999,
+        "max_close_drawdown": 0.0006000000000001364,
+        "pattern_signals": 56,
+        "target_room_skips": 43
+      }
+    },
+    {
+      "id": "4H_engulf_net1.0",
+      "hours": 4,
+      "pattern": "engulf",
+      "target": 1.0,
+      "train": {
+        "trades": 0,
+        "win_rate": 0,
+        "pf": null,
+        "pnl": 0.0,
+        "ending_balance": 1000.0,
+        "max_close_drawdown": 0.0,
+        "pattern_signals": 138,
+        "target_room_skips": 138
+      },
+      "validate": {
+        "trades": 1,
+        "win_rate": 0.0,
+        "pf": 0.0,
+        "pnl": -0.10000000000002274,
+        "ending_balance": 999.9,
+        "max_close_drawdown": 0.00010000000000002273,
+        "pattern_signals": 56,
+        "target_room_skips": 55
+      }
+    }
+  ],
+  "selected": "1H_pin_net1.0"
+}
