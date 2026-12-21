@@ -12,3 +12,4 @@ tmp*/
 tests/_runtime/
 .tools/
 BTCUSD_MT5.zip
+*.pdf
