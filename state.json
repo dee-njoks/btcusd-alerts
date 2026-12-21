@@ -71,12 +71,12 @@
   },
   "custom_snapshot": {
     "source": "bitstamp",
-    "price": 45172.68,
-    "at": "2026-12-21T15:13:42.349665+00:00"
+    "price": 45139.96,
+    "at": "2026-12-21T15:59:41.064443+00:00"
   },
-  "last_custom_check": "2026-12-21T15:13:42.349665+00:00",
+  "last_custom_check": "2026-12-21T15:59:41.064443+00:00",
   "price_action": {
-    "last_evaluated_close": "2026-12-21T15:15:00+00:00",
+    "last_evaluated_close": "2026-12-21T16:00:00+00:00",
     "decision": "no confirmed setup"
   }
 }
