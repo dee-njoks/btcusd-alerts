@@ -1,0 +1,243 @@
+{
+  "plan": {
+    "risk": 0.005,
+    "fee": 0.001,
+    "slippage": 0.0005,
+    "spread": 1.5,
+    "atr_stop": 1.5,
+    "target_r": 2,
+    "daily_message_cap": 10,
+    "cooldown_minutes": 30,
+    "split": [
+      0.5,
+      0.25,
+      0.25
+    ],
+    "minimum_total_trades": 100,
+    "minimum_final_trades": 30,
+    "minimum_pf": 1.3,
+    "maximum_dd": 0.3,
+    "note": "Exploratory short history cannot establish original multi-year/robustness qualification. No automatic live promotion. Missing-data gaps: charge any open position a stop, then require 500 consecutive M5 bars of warm-up."
+  },
+  "bounds": [
+    "2026-10-28 12:05:00+00:00",
+    "2026-11-24 09:50:00+00:00",
+    "2026-12-07 20:45:00+00:00",
+    "2026-12-21 07:40:00+00:00"
+  ],
+  "rows": 15987,
+  "gaps": 3,
+  "data_hash": "5853a61114a5b769b4af289747f34312cb8a5c6706db7f3e34b5646ea66d11a7",
+  "results": [
+    {
+      "candidate": {
+        "id": "rejection_0.25_True",
+        "family": "rejection",
+        "band": 0.25,
+        "m15_filter": true
+      },
+      "train": {
+        "trades": 61,
+        "alerts": 67,
+        "win_rate": 0.26229508196721313,
+        "average_r": -1.6533955936908482,
+        "pf": 0.11762272521128711,
+        "drawdown": 0.3990955421870843,
+        "return_pct": -39.905916784906225,
+        "ending_balance": 600.9408321509377,
+        "fees": 243.59221787570166,
+        "gap_stops": 1
+      },
+      "validate": {
+        "trades": 23,
+        "alerts": 26,
+        "win_rate": 0.2608695652173913,
+        "average_r": -1.0348884657975224,
+        "pf": 0.22700289650892497,
+        "drawdown": 0.12491584959416042,
+        "return_pct": -11.29519430784608,
+        "ending_balance": 887.0480569215392,
+        "fees": 59.77925993384373,
+        "gap_stops": 0
+      }
+    },
+    {
+      "candidate": {
+        "id": "rejection_0.25_False",
+        "family": "rejection",
+        "band": 0.25,
+        "m15_filter": false
+      },
+      "train": {
+        "trades": 192,
+        "alerts": 244,
+        "win_rate": 0.296875,
+        "average_r": -1.4099591730432222,
+        "pf": 0.1247986202855865,
+        "drawdown": 0.7482100685387021,
+        "return_pct": -74.50245981353038,
+        "ending_balance": 254.97540186469618,
+        "fees": 484.2549391739622,
+        "gap_stops": 1
+      },
+      "validate": {
+        "trades": 106,
+        "alerts": 140,
+        "win_rate": 0.4056603773584906,
+        "average_r": -0.5779979014067078,
+        "pf": 0.44213619218432954,
+        "drawdown": 0.2882306946856409,
+        "return_pct": -26.662979971306832,
+        "ending_balance": 733.3702002869317,
+        "fees": 259.0570259695671,
+        "gap_stops": 0
+      }
+    },
+    {
+      "candidate": {
+        "id": "rejection_0.5_True",
+        "family": "rejection",
+        "band": 0.5,
+        "m15_filter": true
+      },
+      "train": {
+        "trades": 87,
+        "alerts": 105,
+        "win_rate": 0.3333333333333333,
+        "average_r": -1.2861571661778801,
+        "pf": 0.19097376046295952,
+        "drawdown": 0.43881150812458797,
+        "return_pct": -43.192436901806275,
+        "ending_balance": 568.0756309819373,
+        "fees": 302.9462304076933,
+        "gap_stops": 1
+      },
+      "validate": {
+        "trades": 45,
+        "alerts": 50,
+        "win_rate": 0.26666666666666666,
+        "average_r": -1.033983999026957,
+        "pf": 0.22428880422938519,
+        "drawdown": 0.21132356942375635,
+        "return_pct": -20.891061465590454,
+        "ending_balance": 791.0893853440955,
+        "fees": 117.14729366840464,
+        "gap_stops": 0
+      }
+    },
+    {
+      "candidate": {
+        "id": "rejection_0.5_False",
+        "family": "rejection",
+        "band": 0.5,
+        "m15_filter": false
+      },
+      "train": {
+        "trades": 161,
+        "alerts": 251,
+        "win_rate": 0.32298136645962733,
+        "average_r": -1.344878496739943,
+        "pf": 0.14778773738113465,
+        "drawdown": 0.6725237797734103,
+        "return_pct": -66.50315342108458,
+        "ending_balance": 334.96846578915415,
+        "fees": 475.24954921779954,
+        "gap_stops": 1
+      },
+      "validate": {
+        "trades": 90,
+        "alerts": 140,
+        "win_rate": 0.32222222222222224,
+        "average_r": -0.8500333925965513,
+        "pf": 0.3041100848498322,
+        "drawdown": 0.3295960759690652,
+        "return_pct": -32.01959467847727,
+        "ending_balance": 679.8040532152273,
+        "fees": 219.48396391896463,
+        "gap_stops": 0
+      }
+    },
+    {
+      "candidate": {
+        "id": "rsi_35_65",
+        "family": "rsi",
+        "threshold": 35
+      },
+      "train": {
+        "trades": 190,
+        "alerts": 225,
+        "win_rate": 0.24736842105263157,
+        "average_r": -1.3758465201893944,
+        "pf": 0.1302308497724526,
+        "drawdown": 0.7324596246980009,
+        "return_pct": -73.23860004305057,
+        "ending_balance": 267.61399956949447,
+        "fees": 427.80310288512436,
+        "gap_stops": 0
+      },
+      "validate": {
+        "trades": 112,
+        "alerts": 132,
+        "win_rate": 0.32142857142857145,
+        "average_r": -0.8412122986356974,
+        "pf": 0.3023280429307859,
+        "drawdown": 0.37823458667736476,
+        "return_pct": -37.823458667736475,
+        "ending_balance": 621.7654133226353,
+        "fees": 248.85832880153646,
+        "gap_stops": 0
+      }
+    },
+    {
+      "candidate": {
+        "id": "rsi_40_60",
+        "family": "rsi",
+        "threshold": 40
+      },
+      "train": {
+        "trades": 188,
+        "alerts": 249,
+        "win_rate": 0.31382978723404253,
+        "average_r": -1.2947347758697374,
+        "pf": 0.16493230256944583,
+        "drawdown": 0.7077194457968401,
+        "return_pct": -70.72295304430752,
+        "ending_balance": 292.7704695569249,
+        "fees": 525.6116757947148,
+        "gap_stops": 1
+      },
+      "validate": {
+        "trades": 105,
+        "alerts": 140,
+        "win_rate": 0.26666666666666666,
+        "average_r": -1.0485024476718072,
+        "pf": 0.21307902889981495,
+        "drawdown": 0.42573698745301114,
+        "return_pct": -42.573698745301115,
+        "ending_balance": 574.2630125469889,
+        "fees": 243.07822809240756,
+        "gap_stops": 0
+      }
+    }
+  ],
+  "chosen": {
+    "id": "rejection_0.5_True",
+    "family": "rejection",
+    "band": 0.5,
+    "m15_filter": true
+  },
+  "final": {
+    "trades": 43,
+    "alerts": 51,
+    "win_rate": 0.4186046511627907,
+    "average_r": -0.5225543456728413,
+    "pf": 0.4934281704738774,
+    "drawdown": 0.12315670657662693,
+    "return_pct": -10.747632361335535,
+    "ending_balance": 892.5236763866446,
+    "fees": 105.22114894278707,
+    "gap_stops": 0
+  },
+  "qualified": false,
+  "qualification_note": "Short exploratory sample cannot meet original multi-year and robustness requirements; no live promotion."
+}
