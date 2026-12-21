@@ -1,0 +1,15 @@
+{
+  "selected": "1H_pin_net1.0",
+  "metrics": {
+    "trades": 1,
+    "win_rate": 0.0,
+    "pf": 0.0,
+    "pnl": -0.10000000000002274,
+    "ending_balance": 999.9,
+    "max_close_drawdown": 0.00030306271010636856,
+    "pattern_signals": 246,
+    "target_room_skips": 243
+  },
+  "live_enabled": false,
+  "note": "Exploratory adaptation, not validated executable MT5 returns; fractional BTC sizing only; no live promotion."
+}

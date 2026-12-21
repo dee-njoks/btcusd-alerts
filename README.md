@@ -6,6 +6,8 @@ Custom Telegram observations run on free, standard GitHub Actions runners in thi
 
 Read [research_report.md](research_report.md) for all families, failed gates, yearly/split results, the buy-and-hold comparison, and limitations. Research is frozen; final results are not retuned on every deployment.
 
+The later user-requested book adaptation is documented in [the book study](reports/book_study/report.md), with PDF page references, explicit numerical assumptions, cost-aware $0.10 risk/$1 target calculations and the 2R reference. Its settings are in `book_strategy.json` with `enabled: false`; it is research code only and has no order/account/Telegram methods. The uploaded book is kept local and is not redistributed. It did not establish profitability or broker minimum-lot feasibility; existing paper alerts are not silently replaced.
+
 ## Edit alerts from your phone
 
 1. In GitHub Mobile, open **dee-njoks/btcusd-alerts** → **Browse code** → **alerts.yml**.
