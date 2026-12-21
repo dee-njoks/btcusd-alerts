@@ -73,6 +73,8 @@ class ReliabilityTests(unittest.TestCase):
         self.folder.rmdir()
 
     def test_reservation_prevents_second_send(self):
+        # Isolate deduplication from wall-clock minute; expiry is tested separately.
+        self.c['max_delay_minutes']=120
         d=candles(); now=pd.Timestamp.now(tz='UTC').floor('h')
         d.index=pd.date_range(end=now-pd.Timedelta(hours=1),periods=len(d),freq='h')
         enriched=d.assign(direction=1,atr=2.,ema=90.,rsi=45.)
