@@ -14,6 +14,6 @@ Each complete, consecutive 7-day block starts flat with $1,000 and the existing 
 | 2026-12-02 15:05:00+03:00 | 2026-12-09 15:05:00+03:00 | 25 | $909.68 | -9.03% | 0.324 | NO |
 | 2026-12-09 15:05:00+03:00 | 2026-12-16 15:05:00+03:00 | 18 | $956.08 | -4.39% | 0.505 | NO |
 
-Before any costs, 0.5% risk with a 2R winner grows the balance by 1% per full winner. At least **41 consecutive full wins** are needed for 50%. With the theoretical maximum of 70 trade alerts in seven days, at least **51 wins (72.9%)** are needed if every other trade loses exactly 1R. Costs/gaps raise the hurdle; custom alerts consume some of the same ten-per-day message allowance.
+Before any costs, 0.5% risk with a 2R winner grows the balance by 1% per full winner. In the all-winning case, **41 full wins with no losses** would reach 50%. With the theoretical maximum of 70 trade alerts in seven days, at least **51 wins (72.9%)** are needed if every other trade loses exactly 1R; no particular winning streak is required in that case. Costs/gaps raise the hurdle; custom alerts consume some of the same ten-per-day message allowance.
 
 No reliable 50%-per-week system has been established. The target is not a guarantee or a reason to increase leverage/risk. These historical costs are modeled, not verified Deriv MT5 charges; financing, margin, contract limits and GitHub delays remain unmodeled. No bot settings were changed and no orders were placed.
