@@ -1,0 +1,11 @@
+{
+  "name": "brucefx-btcusd-cloud-agent",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "wrangler deploy --dry-run --outdir dist --config wrangler.generated.json"
+  },
+  "devDependencies": {"wrangler": "4.176.2"}
+}

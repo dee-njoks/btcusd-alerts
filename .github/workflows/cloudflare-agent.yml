@@ -1,0 +1,93 @@
+name: Deploy Brucefx cloud agent
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'deploy: verify/test/activate minute checks; pause: stop Cloudflare alerts'
+        type: choice
+        options: [deploy, pause]
+        default: deploy
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: btcusd-state
+  cancel-in-progress: false
+jobs:
+  cloudflare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_HIDE_BANNER: 'true'
+    defaults:
+      run:
+        working-directory: cloudflare_agent
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: cloudflare_agent/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci --no-audit --no-fund
+      - run: python -m pip install numpy pandas
+      - name: Generate Python reference checks
+        run: python tests/generate_parity.py
+      - name: Run pattern, state, cap, exit and D1 integration checks
+        run: npm test
+      - name: Prepare free-tier Worker and durable state
+        id: prepare
+        run: node deploy.mjs prepare
+      - name: Build Worker before deployment
+        run: npm run build
+      - name: Deploy minute schedule
+        run: node node_modules/wrangler/bin/wrangler.js deploy --config wrangler.generated.json
+      - name: Transfer existing Brucefx secrets directly to encrypted Worker settings
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node deploy.mjs secrets
+      - name: Pause when requested
+        if: inputs.action == 'pause'
+        env:
+          WORKER_URL: ${{ steps.prepare.outputs.url }}
+        run: node deploy.mjs pause
+      - name: Verify public data, seed daily budget, test Brucefx and activate
+        id: activate
+        if: inputs.action != 'pause'
+        env:
+          WORKER_URL: ${{ steps.prepare.outputs.url }}
+        run: node deploy.mjs activate
+      - name: Verify two independent Cloudflare scheduled checks
+        id: verify
+        if: inputs.action != 'pause'
+        env:
+          WORKER_URL: ${{ steps.prepare.outputs.url }}
+        run: node deploy.mjs verify
+      - name: Pause previous GitHub polling only after Cloudflare is verified
+        if: steps.verify.outputs.verified == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PUT repos/${{ github.repository }}/actions/workflows/signals.yml/disable
+          gh run list --repo '${{ github.repository }}' --workflow signals.yml --limit 20 --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId' | while read -r id; do gh run cancel "$id" --repo '${{ github.repository }}' || true; done
+      - name: Pause unverified new runtime; preserve previous polling
+        if: failure() && steps.activate.outputs.accepted == 'true'
+        env:
+          WORKER_URL: ${{ steps.prepare.outputs.url }}
+        run: node deploy.mjs pause
+      - name: Deployment summary
+        if: always()
+        env:
+          WORKER_URL: ${{ steps.prepare.outputs.url }}
+        run: |
+          echo "Brucefx BTCUSD signal-only Worker: $WORKER_URL/health" >> "$GITHUB_STEP_SUMMARY"
+          echo 'Cloudflare schedule every minute. H1 closed-candle entry decisions; minute-sampled SL/TP exit watches; closed-candle reversal warnings. Not guaranteed tick-by-tick. No broker login or orders.' >> "$GITHUB_STEP_SUMMARY"
