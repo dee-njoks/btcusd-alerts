@@ -23,6 +23,9 @@ test('real emulated D1 lease, reservation persistence, CAS and private Worker en
     assert.equal(health.status, 200); assert.equal((await health.json()).budget.count, 10);
     const unauthorized = await worker.fetch(new Request('https://example.test/admin/pause', {method: 'POST'}), {DB: db, ADMIN_TOKEN: 'private'});
     assert.equal(unauthorized.status, 401); assert.equal((await read(db)).enabled, true);
+    const readiness = await worker.fetch(new Request('https://example.test/admin/status', {method: 'POST', headers: {Authorization: 'Bearer private'}}), {DB: db, ADMIN_TOKEN: 'private'});
+    assert.equal(readiness.status, 200); assert.equal((await readiness.json()).authorized, true);
+    assert.equal((await read(db)).budget.count, 10); // readiness never reserves/sends
     const paused = await worker.fetch(new Request('https://example.test/admin/pause', {method: 'POST', headers: {Authorization: 'Bearer private'}}), {DB: db, ADMIN_TOKEN: 'private'});
     assert.equal(paused.status, 200); assert.equal((await read(db)).enabled, false);
     const logs = [];

@@ -38,6 +38,7 @@ export async function cycle(env) {
 
 async function admin(request, env, action) {
   if (!env.ADMIN_TOKEN || request.headers.get('Authorization') !== 'Bearer ' + env.ADMIN_TOKEN) return json({error: 'Unauthorized'}, 401);
+  if (action === 'status') return json({authorized: true});
   const lease = await acquire(env.DB, nowUTC());
   if (!lease) return json({error: 'Busy; retry after two minutes'}, 409);
   let phase = 'state';

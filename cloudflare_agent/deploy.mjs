@@ -77,7 +77,10 @@ async function ready() {
   for (let i = 0; i < 24; i++) {
     try {
       const r = await fetch(process.env.WORKER_URL + '/health', {signal: AbortSignal.timeout(5000)});
-      if (r.ok && (await r.json()).service === 'Brucefx BTCUSD signals only') { console.log('Public Worker endpoint ready with verified TLS'); return; }
+      if (r.ok && (await r.json()).service === 'Brucefx BTCUSD signals only') {
+        const auth = await endpoint('/admin/status');
+        if (auth.authorized === true) { console.log('Public Worker endpoint and new administration credential ready'); return; }
+      }
     } catch { /* DNS/TLS propagation: GET is safe to retry */ }
     await new Promise(resolve => setTimeout(resolve, 5000));
   }
