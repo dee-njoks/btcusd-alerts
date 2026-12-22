@@ -5,11 +5,11 @@ import sys
 import numpy as np
 import pandas as pd
 
-root=Path(__file__).resolve().parents[2]
-sys.path.insert(0,str(root/'cloudflare_agent/reference'))
+project=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(project/'reference'))
 from book_signal_agent.engine import decide,patterns,context,pivots,exit_reason
 
-c=json.loads((root/'cloudflare_agent/config.json').read_text())
+c=json.loads((project/'config.json').read_text())
 rng=np.random.default_rng(5291)
 out=[]
 def frame(values,index):
@@ -48,6 +48,6 @@ for i in range(32):
                     patterns=patterns(d),context=con,highs=[{'at':int(d.index.get_loc(idx)),'value':float(v)} for idx,v in hs.dropna().items()],
                     lows=[{'at':int(d.index.get_loc(idx)),'value':float(v)} for idx,v in ls.dropna().items()],watch=watch,exit_reason=ex))
 
-target=root/'cloudflare_agent/tests/parity.generated.json'
+target=project/'tests/parity.generated.json'
 target.write_text(json.dumps(out))
 print('Generated',len(out),'Python comparison fixtures; BUY/SELL:',sum(x['expected']['side']!='WAIT' for x in out))

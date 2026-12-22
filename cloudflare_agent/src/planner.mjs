@@ -1,7 +1,7 @@
-import {seconds, fresh, decide, exitReason, entryMessage, exitMessage, iso} from './engine.mjs';
+import {seconds, fresh, decide, exitReason, entryMessage, exitMessage, iso, sourceFor} from './engine.mjs';
 
 export function validateConfig(c) {
-  if (c.mode !== 'signals_only' || c.symbol !== 'BTCUSD' || c.data_provider !== 'deriv_public') throw new Error('Only public BTCUSD signals are supported');
+  if (c.mode !== 'signals_only' || c.symbol !== 'BTCUSD' || !['deriv_public','kraken_public'].includes(c.data_provider)) throw new Error('Only public BTCUSD signals are supported');
   if (!['H1', 'H4'].includes(c.timeframe) || !Array.isArray(c.patterns) || !c.patterns.length || c.patterns.some(p => !['pin', 'engulf', 'inside_breakout', 'fakey'].includes(p))) throw new Error('Invalid book configuration');
   if (!Number.isInteger(c.maximum_messages_per_UTC_day) || c.maximum_messages_per_UTC_day < 0 || c.maximum_messages_per_UTC_day > 10) throw new Error('Cap must be 0–10');
   for (const k of ['history_bars', 'pivot_left', 'pivot_right', 'sma_fast', 'sma_slow', 'atr_period', 'exit_watch_max_hours']) {
@@ -72,6 +72,6 @@ export function planError(state, now, c) {
   state.last_check = iso(now); state.last_error = iso(now);
   if (state.last_error_notice !== undefined && now - state.last_error_notice < 21600) return [];
   state.last_error_notice = now;
-  const m = reserve(state, `error:${Math.floor(now / 21600)}`, 'error', `BTCUSD data error: current public data unavailable or incomplete. No new setup evaluated.\n${iso(now)}\nSource: Deriv public.`, now, c);
+  const m = reserve(state, `error:${Math.floor(now / 21600)}`, 'error', `BTCUSD data error: current public data unavailable or incomplete. No new setup evaluated.\n${iso(now)}\nSource: ${sourceFor(c)}.`, now, c);
   return m ? [m] : [];
 }

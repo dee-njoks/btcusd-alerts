@@ -28,3 +28,7 @@ This feature is a developer interpretation rather than an assertion that the boo
 - After seven days the watch expires and sends a notice. This duration is configurable.
 
 There are no simultaneous watched setups. A new entry is suppressed while the previous watch is active. The bot never checks your balance, positions or fills: exit messages apply only if you actually entered its setup. You may have closed it already. The watch ends after one exit notice attempt or cap/cooldown suppression. A network failure, downtime or daily cap can prevent a notice. Restarting preserves watches but cannot reconstruct the order of stop/target touches while offline. Never rely on these messages as guaranteed protection.
+
+## Cloud transport settings
+
+The Cloudflare deployment uses Kraken public BTC/USD REST data after Deriv's public WebSocket was rate-limited (HTTP 429) on scheduled cloud calls. It samples quotes each minute, rather than streaming every tick, and uses a 60-second quote-age limit instead of the desktop agent's 15-second limit. Kraken returns up to 720 closed OHLC candles plus the forming candle, which is excluded. The pattern, trend, confluence, stop and target rules above remain the same. The daily/entry data and quote all come from Kraken; no Deriv setup is evaluated for an exit using Kraken prices. Switching providers retires an existing watch. All cloud messages name their source. Broker prices, spreads and candles can differ.

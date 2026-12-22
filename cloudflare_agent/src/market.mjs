@@ -50,7 +50,7 @@ export function channel(ws) {
 
 export async function market(c, history, connect = async () => {
   const r = await fetch(URL, {headers: {Upgrade: 'websocket'}, signal: AbortSignal.timeout(7000)});
-  if (!r.webSocket) throw new Error('Public WebSocket upgrade failed');
+  if (!r.webSocket) throw new Error('Public WebSocket upgrade failed (HTTP ' + r.status + ')');
   r.webSocket.accept(); return r.webSocket;
 }) {
   const socket = channel(await connect());

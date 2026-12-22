@@ -1,6 +1,6 @@
 {
   "mode": "signals_only",
-  "data_provider": "deriv_public",
+  "data_provider": "kraken_public",
   "symbol": "BTCUSD",
   "timeframe": "H1",
   "patterns": ["pin", "engulf", "inside_breakout", "fakey"],
@@ -14,7 +14,7 @@
   "stop_buffer_atr": 0.1,
   "minimum_reward_risk": 2.0,
   "maximum_signal_age_seconds": 900,
-  "maximum_quote_age_seconds": 15,
+  "maximum_quote_age_seconds": 60,
   "maximum_spread_atr": 0.15,
   "maximum_entry_move_atr": 0.35,
   "cooldown_minutes": 60,

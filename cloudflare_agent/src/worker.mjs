@@ -1,10 +1,13 @@
 import config from '../config.json' with {type: 'json'};
-import {iso, decide, fresh, seconds, SOURCE} from './engine.mjs';
+import {iso, decide, fresh, seconds, sourceFor} from './engine.mjs';
 import {validateConfig, needsHistory, plan, planError, reserve} from './planner.mjs';
 import {market} from './market.mjs';
+import {kraken} from './kraken.mjs';
 import {verifyBot, send} from './telegram.mjs';
 import {acquire, save, release, read} from './store.mjs';
 validateConfig(config);
+const SOURCE = sourceFor(config);
+const marketData = config.data_provider === 'kraken_public' ? kraken : market;
 const nowUTC = () => Date.now() / 1000;
 const json = (v, status = 200) => Response.json(v, {status, headers: {'Cache-Control': 'no-store'}});
 
@@ -16,10 +19,12 @@ export async function cycle(env) {
     if (!state.enabled || env.MONITOR_ENABLED === 'false') return {enabled: false};
     let out;
     try {
-      const data = await market(config, needsHistory(state, config, nowUTC()));
+      const data = await marketData(config, needsHistory(state, config, nowUTC()));
       out = plan(state, config, data.tick, nowUTC(), data.bars, data.daily);
-    } catch {
+    } catch (error) {
       out = planError(state, nowUTC(), config);
+      const safe = ['Stale or invalid quote','Public WebSocket upgrade failed','Public socket closed','Public market timeout','Public market request failed','Boundary crossed while downloading','Missing executable BTCUSD quote','Insufficient candles','Gaps or unaligned candles','Invalid OHLC','Newly closed candle unavailable','New candle requires history','Missing candles','Public REST connection failed','Public REST request failed','Unexpected public BTCUSD response'];
+      state.last_error_reason = safe.includes(error.message) || /^Public WebSocket upgrade failed \(HTTP \d{3}\)$/.test(error.message) ? error.message : 'Public data evaluation failed';
     }
     await save(env.DB, lease); // If this fails, never send.
     for (const m of out) {
@@ -49,7 +54,7 @@ async function admin(request, env, action) {
     // Confirm the saved bot, closed-candle history and executable quote BEFORE activation.
     phase = 'telegram_identity'; await verifyBot(env);
     phase = 'market_data';
-    const data = await market(config, true), now = nowUTC();
+    const data = await marketData(config, true), now = nowUTC();
     const d = decide(data.bars, data.daily, data.tick, config, now);
     if (!fresh(data.tick, config, now) || d.closed !== Math.floor(now / seconds(config)) * seconds(config)) throw new Error('Current market verification failed');
     phase = 'budget'; const body = await request.json();
@@ -71,7 +76,11 @@ async function admin(request, env, action) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(cycle(env).catch(() => console.log('BTCUSD worker/state failure; no unreserved message sent')));
+    // Use an HTTP request context for the outbound WebSocket handshake.
+    ctx.waitUntil(env.SELF.fetch('https://internal.invalid/admin/cycle', {
+      method: 'POST', headers: {Authorization: 'Bearer ' + env.ADMIN_TOKEN}
+    }).then(r => { if (!r.ok) console.log('BTCUSD scheduled service invocation failed'); })
+      .catch(() => console.log('BTCUSD worker/state failure; no unreserved message sent')));
   },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
@@ -79,11 +88,15 @@ export default {
       try {
         const s = await read(env.DB);
         return json({service: 'Brucefx BTCUSD signals only', enabled: Boolean(s.enabled) && env.MONITOR_ENABLED !== 'false', cadence: 'one-minute schedule; not a tick stream', source: SOURCE,
-          last_check: s.last_check ?? null, last_success: s.last_success ?? null, last_error: s.last_error ?? null,
+          last_check: s.last_check ?? null, last_success: s.last_success ?? null, last_error: s.last_error ?? null, last_error_reason: s.last_error ? s.last_error_reason ?? 'unspecified' : null,
           decision: s.decision ?? null, watching_setup: s.watch?.side ?? null, budget: s.budget ?? null, last_delivery: s.last_delivery ?? null});
       } catch { return json({error: 'State unavailable'}, 503); }
     }
     if (request.method === 'POST' && path.startsWith('/admin/')) {
+      if (path === '/admin/cycle') {
+        if (!env.ADMIN_TOKEN || request.headers.get('Authorization') !== 'Bearer ' + env.ADMIN_TOKEN) return json({error: 'Unauthorized'}, 401);
+        try { return json(await cycle(env)); } catch { return json({error: 'Worker/state unavailable'}, 503); }
+      }
       try { return await admin(request, env, path.slice(7)); }
       catch (error) { return json({error: 'Verification, state or delivery failed; inspect settings. No automatic retry of Telegram attempts.', stage: error.publicStage ?? 'state'}, 502); }
     }

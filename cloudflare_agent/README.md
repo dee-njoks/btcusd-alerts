@@ -4,13 +4,13 @@ An open-source deployment of the book signal agent on Cloudflare Workers Free + 
 
 ## Behaviour
 
-- Public Deriv BTC/USD bid/ask sampled every minute. This is periodic near-real-time monitoring, not a continuous tick stream or a latency guarantee.
+- Public Kraken BTC/USD bid/ask sampled every minute. This is periodic near-real-time monitoring, not a continuous tick stream or a latency guarantee. Deriv's public WebSocket returned HTTP 429 rate limits on scheduled Cloudflare calls, so the cloud default uses REST instead. The desktop Python agent can still use Deriv; do not confuse their source prices.
 - H1 closed-candle pin, engulfing, inside-bar breakout and fakey setups with Daily trend and level/SMA confluence. Optional H4 adds closed Weekly confirmation.
 - Entry, SL, TP, skip-if level and illustrative $100-account sizing. Signal-only: no broker credentials, account/position reads or orders.
 - One watched setup at a time. Minute-sampled stop/target notices and closed-candle reversal warnings. Price can touch and leave a level between checks; shutdowns and data failures can miss events.
 - At most 10 Telegram attempts per UTC day across entry, exit, data error and connection-test categories, including the budget migrated from the previous GitHub bot. Caps or cooldowns can suppress exit notices.
 - D1 persists state, a lease, evaluated candles, watch and notification reservations before sending. Uncertain delivery is not retried. D1 save failure prevents unreserved sends.
-- Missing/incomplete data produces no setup; data-error notices are limited to one attempt per six hours. Public prices can differ from your Deriv MT5 contract.
+- Missing/incomplete data produces no setup; data-error notices are limited to one attempt per six hours. Public prices can differ from your Deriv MT5 contract. The cloud quote-age guard is 60 seconds for its minute cadence. Kraken REST provides up to 720 closed OHLC bars plus a forming bar, which is excluded by the engine.
 
 The book is discretionary. This implementation follows the quantified subset documented in [BOOK_RULES.md](BOOK_RULES.md); it does not reproduce the entire book precisely. It has no demonstrated profitability. The Python reference included here is for correctness comparison, not a profitability backtest. No book PDF or extracted book text is published with this code.
 
@@ -29,7 +29,7 @@ The workflow provisions one D1 database and one Worker, builds/tests, transfers 
 
 New schedules can take up to 15 minutes to propagate. The workflow requires two distinct successful scheduled checks before pausing the old `BTCUSD alerts` GitHub workflow, preventing parallel senders after a successful handover. On a failed handover it pauses the new Worker and keeps previous polling available. Manually rerun only after inspecting the failed step; repeated test attempts can hit the cap/cooldown. Existing active positions are not imported or inferred, and no old M5 setup is automatically watched by the new agent.
 
-Cloudflare Free limits include 100,000 requests/day, 10 ms CPU per invocation, 50 subrequests per invocation and D1 free allowances. A minute schedule is about 1,440 invocations/day, with four public RPC calls only on a new closed candle and one on ordinary minutes. Local engine timings are not a guarantee of deployed CPU use. Review actual Cloudflare errors and CPU metrics; no automatic paid upgrade is configured. Other apps in your account share the quotas.
+Cloudflare Free limits include 100,000 requests/day, 10 ms CPU per invocation, 50 subrequests per invocation and D1 free allowances. A minute schedule is about 1,440 checks/day plus internal service calls. Kraken needs four public REST requests on a new closed candle and two on ordinary minutes. Local engine timings are not a guarantee of deployed CPU use. Review actual Cloudflare errors and CPU metrics; no automatic paid upgrade is configured. Other apps in your account share the quotas.
 
 ## Health and stopping
 

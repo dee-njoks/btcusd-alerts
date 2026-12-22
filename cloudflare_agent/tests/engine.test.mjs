@@ -36,7 +36,7 @@ test('forming entry and Daily bars cannot alter a decision', () => {
 test('bad history, quotes and unsupported config fail closed', () => {
   const f = fixtures[0]; assert.throws(() => validate(f.bars.filter((_, i) => i !== 123), 3600));
   assert.equal(fresh({...f.tick, ask: f.tick.bid - 1}, c, f.now), false);
-  assert.equal(fresh({...f.tick, epoch: f.now - 30}, c, f.now), false);
+  assert.equal(fresh({...f.tick, epoch: f.now - c.maximum_quote_age_seconds - 1}, c, f.now), false);
   assert.throws(() => validateConfig({...c, mode: 'orders'}));
   assert.throws(() => validateConfig({...c, maximum_messages_per_UTC_day: 11}));
   assert.throws(() => validateConfig({...c, symbol: 'ETHUSD'}));
@@ -75,7 +75,7 @@ test('data-error alerts at most every six hours and respect total cap', () => {
   assert.equal(planError(capped, now, c).length, 0);
 });
 test('exit levels use bid for BUY and ask for SELL, persist dedup and never create an order', () => {
-  const f = fixtures[0], w = {...f.watch, id: 'prior', side: 'BUY', entry: 100, stop: 99, target: 110, provider: 'deriv_public', timeframe: 'H1'};
+  const f = fixtures[0], w = {...f.watch, id: 'prior', side: 'BUY', entry: 100, stop: 99, target: 110, provider: c.data_provider, timeframe: 'H1'};
   const tick = {bid: 98.9, ask: 100, epoch: f.now};
   assert.match(exitReason(w, tick, c, f.now), /STOP/);
   assert.equal(exitReason({...w, side: 'SELL', stop: 110, target: 99}, tick, c, f.now), null);

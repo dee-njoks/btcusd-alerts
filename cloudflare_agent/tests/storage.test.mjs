@@ -29,7 +29,9 @@ test('real emulated D1 lease, reservation persistence, CAS and private Worker en
     const paused = await worker.fetch(new Request('https://example.test/admin/pause', {method: 'POST', headers: {Authorization: 'Bearer private'}}), {DB: db, ADMIN_TOKEN: 'private'});
     assert.equal(paused.status, 200); assert.equal((await read(db)).enabled, false);
     const logs = [];
-    worker.scheduled({}, {DB: db}, {waitUntil: p => logs.push(p)});
+    const scheduledEnv = {DB: db, ADMIN_TOKEN: 'private'};
+    scheduledEnv.SELF = {fetch: (url, options) => worker.fetch(new Request(url, options), scheduledEnv)};
+    worker.scheduled({}, scheduledEnv, {waitUntil: p => logs.push(p)});
     await Promise.all(logs); assert.equal((await read(db)).enabled, false);
   } finally { await proxy.dispose(); }
 });

@@ -11,5 +11,6 @@ dist/
 tmp*/
 tests/_runtime/
 .tools/
+.wrangler/
 BTCUSD_MT5.zip
 *.pdf
