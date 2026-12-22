@@ -43,11 +43,11 @@
     },
     "breakout:previous-day-breakout:above": {
       "definition": "8a3dfb30d6175770",
-      "period": "2026-12-21T00:00:00+00:00"
+      "period": "2026-12-22T00:00:00+00:00"
     },
     "breakout:previous-day-breakout:below": {
       "definition": "afd7c454a137b1bf",
-      "period": "2026-12-21T00:00:00+00:00"
+      "period": "2026-12-22T00:00:00+00:00"
     },
     "breakout:previous-week-breakout:above": {
       "definition": "6c9f53cfbddd3315",
@@ -78,12 +78,12 @@
   },
   "custom_snapshot": {
     "source": "bitstamp",
-    "price": 45015.19,
-    "at": "2026-12-21T23:56:56.987319+00:00"
+    "price": 45031.56,
+    "at": "2026-12-22T00:44:03.439100+00:00"
   },
-  "last_custom_check": "2026-12-21T23:56:56.987319+00:00",
+  "last_custom_check": "2026-12-22T00:44:03.439100+00:00",
   "price_action": {
-    "last_evaluated_close": "2026-12-22T00:00:00+00:00",
+    "last_evaluated_close": "2026-12-22T00:45:00+00:00",
     "decision": "no confirmed setup"
   }
 }
