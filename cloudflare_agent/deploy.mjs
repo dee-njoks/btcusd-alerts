@@ -39,6 +39,9 @@ async function prepare() {
   if (!/^[a-z0-9-]+$/.test(sub.subdomain ?? '')) throw new Error('Register a workers.dev subdomain in Cloudflare Workers & Pages');
   const worker = `https://${name}.${sub.subdomain}.workers.dev`;
   output('url', worker);
+  let existingEnabled = false;
+  try { const r = await fetch(worker + '/health', {signal: AbortSignal.timeout(5000)}); existingEnabled = Boolean((await r.json()).enabled); } catch { /* new address may not resolve yet */ }
+  output('previously_enabled', String(existingEnabled));
   console.log('Prepared free-tier Worker/D1; endpoint: ' + worker);
 }
 
@@ -62,9 +65,31 @@ async function endpoint(path, body = {}) {
   try {
     r = await fetch(url + path, {method: 'POST', headers: {Authorization: 'Bearer ' + process.env.ADMIN_TOKEN, 'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(29000)});
     result = await r.json();
-  } catch { throw new Error('Worker verification request failed'); }
-  if (!r.ok) throw new Error(`Worker verification returned HTTP ${r.status}: ${result.error ?? 'failed'}`);
+  } catch (error) {
+    const code = error.cause?.code ?? error.name;
+    throw new Error('Worker connection failure: ' + (/^[A-Za-z_0-9]+$/.test(code) ? code : 'unavailable'));
+  }
+  if (!r.ok) throw new Error(`Worker verification returned HTTP ${r.status}: ${result.error ?? 'failed'}; stage ${result.stage ?? 'unknown'}`);
   return result;
+}
+
+async function ready() {
+  for (let i = 0; i < 24; i++) {
+    try {
+      const r = await fetch(process.env.WORKER_URL + '/health', {signal: AbortSignal.timeout(5000)});
+      if (r.ok && (await r.json()).service === 'Brucefx BTCUSD signals only') { console.log('Public Worker endpoint ready with verified TLS'); return; }
+    } catch { /* DNS/TLS propagation: GET is safe to retry */ }
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+  throw new Error('Worker public endpoint not ready; activation not attempted');
+}
+
+async function pause() {
+  for (let i = 0; i < 24; i++) {
+    try { await endpoint('/admin/pause'); console.log('Cloudflare monitoring paused'); return; }
+    catch (error) { if (i === 23) throw error; }
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
 }
 
 async function activate() {
@@ -78,12 +103,13 @@ async function activate() {
 async function verifySchedule() {
   // Cloudflare documents up to 15 minutes for new trigger propagation.
   // Require two distinct successful scheduled minute checks before migration.
+  const started = Date.now();
   let previous, hits = 0;
   for (let i = 0; i < 38; i++) {
     await new Promise(resolve => setTimeout(resolve, 25000));
     let health;
     try { const r = await fetch(process.env.WORKER_URL + '/health', {signal: AbortSignal.timeout(5000)}); health = await r.json(); } catch { continue; }
-    if (health.enabled && !health.last_error && health.last_success && health.last_success !== previous && Date.now() - Date.parse(health.last_success) < 120000) {
+    if (health.enabled && !health.last_error && health.last_success && Date.parse(health.last_success) >= started && health.last_success !== previous && Date.now() - Date.parse(health.last_success) < 120000) {
       previous = health.last_success; hits++;
       console.log('Successful scheduled check: ' + previous);
       if (hits >= 2) { output('verified', 'true'); console.log('Two scheduled checks verified; cloud migration ready'); return; }
@@ -95,12 +121,13 @@ async function verifySchedule() {
 try {
   if (mode === 'prepare') await prepare();
   else if (mode === 'secrets') secrets();
+  else if (mode === 'ready') await ready();
   else if (mode === 'activate') await activate();
-  else if (mode === 'pause') { await endpoint('/admin/pause'); console.log('Cloudflare monitoring paused'); }
+  else if (mode === 'pause') await pause();
   else if (mode === 'verify') await verifySchedule();
   else throw new Error('Unknown deployment helper action');
 } catch (e) {
   // Only helper-owned messages may be printed; errors from fetch/CLI stay private.
-  console.error(e.message?.startsWith('Cloudflare API rejected') || e.message?.startsWith('Worker verification returned') ? e.message : 'Deployment step failed: ' + mode + '. Check connection, permissions and worker health.');
+  console.error(/^(Cloudflare API rejected|Worker verification returned|Worker connection failure|Worker public endpoint|Cloudflare schedule)/.test(e.message ?? '') ? e.message : 'Deployment step failed: ' + mode + '. Check connection, permissions and worker health.');
   process.exitCode = 1;
 }

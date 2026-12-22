@@ -40,16 +40,18 @@ async function admin(request, env, action) {
   if (!env.ADMIN_TOKEN || request.headers.get('Authorization') !== 'Bearer ' + env.ADMIN_TOKEN) return json({error: 'Unauthorized'}, 401);
   const lease = await acquire(env.DB, nowUTC());
   if (!lease) return json({error: 'Busy; retry after two minutes'}, 409);
+  let phase = 'state';
   try {
     const state = lease.state;
     if (action === 'pause') { state.enabled = false; await save(env.DB, lease); return json({enabled: false}); }
     if (action !== 'activate') return json({error: 'Unknown action'}, 404);
     // Confirm the saved bot, closed-candle history and executable quote BEFORE activation.
-    await verifyBot(env);
+    phase = 'telegram_identity'; await verifyBot(env);
+    phase = 'market_data';
     const data = await market(config, true), now = nowUTC();
     const d = decide(data.bars, data.daily, data.tick, config, now);
     if (!fresh(data.tick, config, now) || d.closed !== Math.floor(now / seconds(config)) * seconds(config)) throw new Error('Current market verification failed');
-    const body = await request.json();
+    phase = 'budget'; const body = await request.json();
     const day = iso(now).slice(0, 10);
     const seed = body.old_day === day && Number.isInteger(body.old_count) && body.old_count >= 0 ? body.old_count : 0;
     const current = state.budget?.day === day ? state.budget.count : 0;
@@ -57,11 +59,13 @@ async function admin(request, env, action) {
     const test = reserve(state, `test:${crypto.randomUUID()}`, 'test', `TEST ONLY — @Brucefx_bot\nBTCUSD book agent connected to Cloudflare.\nOne-minute quote checks; H1 closed-candle setups; exit watches. No orders.\nSource: ${SOURCE}\n${iso(now)}`, now, config);
     if (!test) { await save(env.DB, lease); return json({error: 'Test suppressed by daily cap or cooldown; activation unchanged'}, 429); }
     await save(env.DB, lease);
-    await send(test.text, env);
+    phase = 'telegram_delivery'; await send(test.text, env);
+    phase = 'activation_state';
     state.enabled = true; state.activated = iso(now); state.last_verified = iso(now); state.last_delivery = {time: iso(now), status: 'accepted', kind: 'test'};
     await save(env.DB, lease);
     return json({enabled: true, telegram: 'accepted', bot: '@Brucefx_bot', market_check: d.side, source: SOURCE});
-  } finally { await release(env.DB, lease); }
+  } catch (error) { error.publicStage = phase; throw error; }
+  finally { await release(env.DB, lease); }
 }
 
 export default {
@@ -80,7 +84,7 @@ export default {
     }
     if (request.method === 'POST' && path.startsWith('/admin/')) {
       try { return await admin(request, env, path.slice(7)); }
-      catch { return json({error: 'Verification, state or delivery failed; inspect settings. No automatic retry of Telegram attempts.'}, 502); }
+      catch (error) { return json({error: 'Verification, state or delivery failed; inspect settings. No automatic retry of Telegram attempts.', stage: error.publicStage ?? 'state'}, 502); }
     }
     return json({error: 'Not found'}, 404);
   }

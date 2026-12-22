@@ -51,10 +51,15 @@ jobs:
       - name: Deploy minute schedule
         run: node node_modules/wrangler/bin/wrangler.js deploy --config wrangler.generated.json
       - name: Transfer existing Brucefx secrets directly to encrypted Worker settings
+        id: secrets
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: node deploy.mjs secrets
+      - name: Wait for public DNS, TLS and runtime readiness
+        env:
+          WORKER_URL: ${{ steps.prepare.outputs.url }}
+        run: node deploy.mjs ready
       - name: Pause when requested
         if: inputs.action == 'pause'
         env:
@@ -80,7 +85,7 @@ jobs:
           gh api --method PUT repos/${{ github.repository }}/actions/workflows/signals.yml/disable
           gh run list --repo '${{ github.repository }}' --workflow signals.yml --limit 20 --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId' | while read -r id; do gh run cancel "$id" --repo '${{ github.repository }}' || true; done
       - name: Pause unverified new runtime; preserve previous polling
-        if: failure() && steps.activate.outputs.accepted == 'true'
+        if: failure() && inputs.action != 'pause' && steps.secrets.outcome == 'success' && steps.prepare.outputs.previously_enabled != 'true'
         env:
           WORKER_URL: ${{ steps.prepare.outputs.url }}
         run: node deploy.mjs pause
