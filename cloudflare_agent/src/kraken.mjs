@@ -6,7 +6,15 @@ async function rpc(method, params, fetcher) {
   let r, data;
   try { r = await fetcher(url, {headers: {'Cache-Control': 'no-cache'}, signal: AbortSignal.timeout(7000)}); data = await r.json(); }
   catch { throw new Error('Public REST connection failed'); }
-  if (!r.ok || data.error?.length || !data.result) throw new Error('Public REST request failed');
+  if (!r.ok || data.error?.length || !data.result) {
+    const limited = r.status === 429 || data.error?.some(x => /rate limit|throttled/i.test(x));
+    const error = new Error(limited ? 'Public REST rate limited' : 'Public REST request failed');
+    const retry = r.headers?.get('Retry-After');
+    const seconds = retry ? (Number.isFinite(Number(retry)) ? Number(retry) : (Date.parse(retry) - Date.now()) / 1000) : 0;
+    if (Number.isFinite(seconds) && seconds > 0) error.retryAfterSeconds = seconds;
+    else if (limited) error.retryAfterSeconds = 60;
+    throw error;
+  }
   return data.result;
 }
 function pair(result) {

@@ -68,9 +68,11 @@ test('no history needed on repeated minute checks; expired entry never replays',
 });
 test('data-error alerts at most every six hours and respect total cap', () => {
   const s = {}, now = fixtures[0].now;
-  assert.equal(planError(s, now, c).length, 1);
+  assert.equal(planError(s, now, c).length, 0);
+  assert.equal(planError(s, now + 60, c).length, 0);
+  assert.equal(planError(s, now + 120, c).length, 1);
   assert.equal(planError(s, now + 3600, c).length, 0);
-  assert.equal(planError(s, now + 21600, c).length, 1);
+  assert.equal(planError(s, now + 21720, c).length, 1);
   const capped = {budget: {day: new Date(now * 1000).toISOString().slice(0, 10), count: 10}};
   assert.equal(planError(capped, now, c).length, 0);
 });

@@ -19,6 +19,6 @@ test('Kraken parser requests BTCUSD only, uses executable quotes and makes no ac
   assert.equal(calls.length, 2); assert.ok(calls.every(p => !p.endsWith('/OHLC')));
 });
 test('Kraken errors and an unexpected currency fail closed', async () => {
-  await assert.rejects(kraken({timeframe: 'H1'}, false, async () => ({ok: false, json: async () => ({error: ['rate limit']})})), /Public REST request failed/);
+  await assert.rejects(kraken({timeframe: 'H1'}, false, async () => ({ok: false, status: 503, json: async () => ({error: ['temporary outage']})})), /Public REST request failed/);
   await assert.rejects(kraken({timeframe: 'H1'}, false, async () => ({ok: true, json: async () => ({error: [], result: {XXBTZJPY: []}})})), /Unexpected public BTCUSD/);
 });

@@ -10,7 +10,7 @@ An open-source deployment of the book signal agent on Cloudflare Workers Free + 
 - One watched setup at a time. Minute-sampled stop/target notices and closed-candle reversal warnings. Price can touch and leave a level between checks; shutdowns and data failures can miss events.
 - At most 10 Telegram attempts per UTC day across entry, exit, data error and connection-test categories, including the budget migrated from the previous GitHub bot. Caps or cooldowns can suppress exit notices.
 - D1 persists state, a lease, evaluated candles, watch and notification reservations before sending. Uncertain delivery is not retried. D1 save failure prevents unreserved sends.
-- Missing/incomplete data produces no setup; data-error notices are limited to one attempt per six hours. Public prices can differ from your Deriv MT5 contract. The cloud quote-age guard is 60 seconds for its minute cadence. Kraken REST provides up to 720 closed OHLC bars plus a forming bar, which is excluded by the engine.
+- Missing/incomplete data produces no setup. Reads retry up to twice, including stale quotes or incomplete closed candles, without weakening the freshness checks. Provider Retry-After cooldowns are respected. Telegram reports an outage after three failed scheduled checks in distinct minutes, at most once per six hours. A single recovery status follows an announced outage; short recovered glitches remain quiet. All notices share the daily cap, with entry/exit messages taking priority over recovery. Public prices can differ from your Deriv MT5 contract. The cloud quote-age guard is 60 seconds for its minute cadence. Kraken REST provides up to 720 closed OHLC bars plus a forming bar, which is excluded by the engine.
 
 The book is discretionary. This implementation follows the quantified subset documented in [BOOK_RULES.md](BOOK_RULES.md); it does not reproduce the entire book precisely. It has no demonstrated profitability. The Python reference included here is for correctness comparison, not a profitability backtest. No book PDF or extracted book text is published with this code.
 
@@ -34,6 +34,10 @@ Cloudflare Free limits include 100,000 requests/day, 10 ms CPU per invocation, 5
 ## Health and stopping
 
 The deployment summary contains the Worker URL. Open `<worker URL>/health` to see enabled status, latest check/success/error, latest candle decision, active setup direction, daily counter and last Telegram result. It contains no Telegram token/chat ID. Its market/check status is public; administrative actions require a secret bearer token. `accepted` means Telegram accepted the API request, not proof you read the message.
+
+`data_health` retains the last failure time/reason, consecutive failed checks and recovery time after an error clears, so a historic Telegram warning can be distinguished from a current outage. Planning is atomic: incomplete history cannot consume reservations, erase a watched setup or update `last_success`.
+
+Reliability settings in `config.json`: `data_attempts` (default 2), `data_retry_delay_ms` (1500), `error_notice_after_failures` (3), `error_notice_cooldown_hours` (6 or more). These settings do not change pattern/trend/SL/TP rules. External APIs and Telegram can still fail; retry and recovery handling cannot guarantee uninterrupted delivery.
 
 To stop immediately without GitHub deployment credentials: Cloudflare → Workers & Pages → `brucefx-btcusd-agent` → Settings → Variables and Secrets → add/change the plain variable **MONITOR_ENABLED** to **false**, then deploy/save. The schedule can remain configured; checks return without monitoring/sending. Set it back to true to permit the stored enabled state, or use the deploy workflow again for a fresh connection check. You can also remove the cron trigger (changes can take time to propagate).
 

@@ -5,6 +5,7 @@ import {market} from './market.mjs';
 import {kraken} from './kraken.mjs';
 import {verifyBot, send} from './telegram.mjs';
 import {acquire, save, release, read} from './store.mjs';
+import {loadCurrent} from './reliability.mjs';
 validateConfig(config);
 const SOURCE = sourceFor(config);
 const marketData = config.data_provider === 'kraken_public' ? kraken : market;
@@ -19,12 +20,11 @@ export async function cycle(env) {
     if (!state.enabled || env.MONITOR_ENABLED === 'false') return {enabled: false};
     let out;
     try {
-      const data = await marketData(config, needsHistory(state, config, nowUTC()));
+      if (state.data_health?.retry_until > nowUTC()) throw new Error('Public REST cooldown');
+      const data = await loadCurrent(marketData, config, needsHistory(state, config, nowUTC()));
       out = plan(state, config, data.tick, nowUTC(), data.bars, data.daily);
     } catch (error) {
-      out = planError(state, nowUTC(), config);
-      const safe = ['Stale or invalid quote','Public WebSocket upgrade failed','Public socket closed','Public market timeout','Public market request failed','Boundary crossed while downloading','Missing executable BTCUSD quote','Insufficient candles','Gaps or unaligned candles','Invalid OHLC','Newly closed candle unavailable','New candle requires history','Missing candles','Public REST connection failed','Public REST request failed','Unexpected public BTCUSD response'];
-      state.last_error_reason = safe.includes(error.message) || /^Public WebSocket upgrade failed \(HTTP \d{3}\)$/.test(error.message) ? error.message : 'Public data evaluation failed';
+      out = planError(state, nowUTC(), config, error);
     }
     await save(env.DB, lease); // If this fails, never send.
     for (const m of out) {
@@ -54,7 +54,7 @@ async function admin(request, env, action) {
     // Confirm the saved bot, closed-candle history and executable quote BEFORE activation.
     phase = 'telegram_identity'; await verifyBot(env);
     phase = 'market_data';
-    const data = await marketData(config, true), now = nowUTC();
+    const data = await loadCurrent(marketData, config, true), now = nowUTC();
     const d = decide(data.bars, data.daily, data.tick, config, now);
     if (!fresh(data.tick, config, now) || d.closed !== Math.floor(now / seconds(config)) * seconds(config)) throw new Error('Current market verification failed');
     phase = 'budget'; const body = await request.json();
@@ -89,6 +89,7 @@ export default {
         const s = await read(env.DB);
         return json({service: 'Brucefx BTCUSD signals only', enabled: Boolean(s.enabled) && env.MONITOR_ENABLED !== 'false', cadence: 'one-minute schedule; not a tick stream', source: SOURCE,
           last_check: s.last_check ?? null, last_success: s.last_success ?? null, last_error: s.last_error ?? null, last_error_reason: s.last_error ? s.last_error_reason ?? 'unspecified' : null,
+          data_health: s.data_health ?? null,
           decision: s.decision ?? null, watching_setup: s.watch?.side ?? null, budget: s.budget ?? null, last_delivery: s.last_delivery ?? null});
       } catch { return json({error: 'State unavailable'}, 503); }
     }

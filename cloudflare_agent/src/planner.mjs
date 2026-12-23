@@ -1,4 +1,5 @@
 import {seconds, fresh, decide, exitReason, entryMessage, exitMessage, iso, sourceFor} from './engine.mjs';
+import {safeReason} from './reliability.mjs';
 
 export function validateConfig(c) {
   if (c.mode !== 'signals_only' || c.symbol !== 'BTCUSD' || !['deriv_public','kraken_public'].includes(c.data_provider)) throw new Error('Only public BTCUSD signals are supported');
@@ -11,6 +12,8 @@ export function validateConfig(c) {
     if (!Number.isFinite(c[k]) || c[k] <= 0) throw new Error('Invalid positive setting');
   }
   if (c.minimum_reward_risk < 2 || c.history_bars < 400 || c.history_bars > 2000 || c.sma_fast >= c.sma_slow || c.sma_slow >= c.history_bars / 2 || c.atr_period >= c.history_bars / 2 || c.pivot_left + c.pivot_right >= c.history_bars / 2 || c.exit_watch_max_hours > 720 || typeof c.exit_watch_enabled !== 'boolean') throw new Error('Unsafe settings');
+  if (!Number.isInteger(c.data_attempts) || c.data_attempts < 1 || c.data_attempts > 3 || !Number.isInteger(c.error_notice_after_failures) || c.error_notice_after_failures < 1 || c.error_notice_after_failures > 10) throw new Error('Invalid retry/outage settings');
+  if (!Number.isFinite(c.data_retry_delay_ms) || c.data_retry_delay_ms < 1000 || c.data_retry_delay_ms > 3000 || !Number.isFinite(c.error_notice_cooldown_hours) || c.error_notice_cooldown_hours < 6) throw new Error('Invalid retry/cooldown settings');
 }
 
 export function reserve(state, id, kind, text, now, c, expires = now + 90) {
@@ -34,10 +37,9 @@ export function needsHistory(state, c, now) {
   return age >= 2 && age <= c.maximum_signal_age_seconds && state.evaluated_close !== closed;
 }
 
-export function plan(state, c, tick, now, bars, daily) {
+function planCore(state, c, tick, now, bars, daily) {
   if (!fresh(tick, c, now)) throw new Error('Stale or invalid quote');
   const out = [], closed = Math.floor(now / seconds(c)) * seconds(c);
-  state.last_check = iso(now); state.last_success = iso(now); state.last_error = null;
   if (state.watch && (state.watch.timeframe !== c.timeframe || state.watch.provider !== c.data_provider)) state.watch = null;
   if (state.watch && c.exit_watch_enabled) {
     const reason = exitReason(state.watch, tick, c, now, bars, daily);
@@ -68,10 +70,41 @@ export function plan(state, c, tick, now, bars, daily) {
   return out;
 }
 
-export function planError(state, now, c) {
+export function plan(state, c, tick, now, bars, daily) {
+  // An invalid candle must not consume a message budget or silently retire a watch.
+  const draft = structuredClone(state);
+  const out = planCore(draft, c, tick, now, bars, daily);
+  const health = draft.data_health ?? {};
+  const legacyNotice = !draft.data_health && draft.last_delivery?.kind === 'error' && draft.last_delivery?.status === 'accepted';
+  if (health.consecutive_failures > 0 || legacyNotice) health.last_recovered_at = iso(now);
+  if (health.outage_notified || legacyNotice) {
+    // Reserve recovery after entry/exit so informational notices cannot take their last slot.
+    const recovered = reserve(draft, 'recovery:' + (health.outage_started ?? draft.last_delivery?.time), 'recovery',
+      `BTCUSD data checks are healthy again. Monitoring is active.\n${iso(now)}\nSource: ${sourceFor(c)}\nThis is a status update, not a trade signal.`, now, c);
+    if (recovered) out.push(recovered);
+  }
+  health.consecutive_failures = 0; health.outage_notified = false; health.outage_started = null; health.retry_until = null;
+  draft.data_health = health;
+  draft.last_check = iso(now); draft.last_success = iso(now); draft.last_error = null;
+  Object.assign(state, draft);
+  return out;
+}
+
+export function planError(state, now, c, error) {
   state.last_check = iso(now); state.last_error = iso(now);
-  if (state.last_error_notice !== undefined && now - state.last_error_notice < 21600) return [];
-  state.last_error_notice = now;
-  const m = reserve(state, `error:${Math.floor(now / 21600)}`, 'error', `BTCUSD data error: current public data unavailable or incomplete. No new setup evaluated.\n${iso(now)}\nSource: ${sourceFor(c)}.`, now, c);
+  const health = state.data_health ??= {};
+  const minute = Math.floor(now / 60);
+  if (health.last_failed_minute !== minute) health.consecutive_failures = (health.consecutive_failures ?? 0) + 1;
+  health.last_failed_minute = minute;
+  health.outage_started ??= iso(now);
+  health.last_failure_at = iso(now); health.last_failure_reason = safeReason(error);
+  if (error?.retryAfterSeconds > 0 && Number.isFinite(error.retryAfterSeconds)) health.retry_until = now + error.retryAfterSeconds;
+  state.last_error_reason = health.last_failure_reason;
+  if (health.consecutive_failures < c.error_notice_after_failures) return [];
+  const cooldown = c.error_notice_cooldown_hours * 3600;
+  if (state.last_error_notice !== undefined && now - state.last_error_notice < cooldown) return [];
+  const m = reserve(state, `error:${health.outage_started}:${Math.floor(now / cooldown)}`, 'error',
+    `BTCUSD data error: ${health.last_failure_reason}. ${health.consecutive_failures} scheduled checks failed.\nNo new setup evaluated. Checks continue automatically.\n${iso(now)}\nSource: ${sourceFor(c)}`, now, c);
+  if (m) { state.last_error_notice = now; health.outage_notified = true; }
   return m ? [m] : [];
 }
