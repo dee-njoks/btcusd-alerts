@@ -2,6 +2,8 @@
 
 The active replacement runs on **Cloudflare Workers Free + D1**, with a one-minute schedule independent of GitHub Actions cron. The Brucefx Telegram connection and two scheduled public-data checks were verified on 2026-12-22; the previous `BTCUSD alerts` GitHub workflow is paused. See [cloud operation and setup](cloudflare_agent/README.md), [deployment verification](cloudflare_agent/DEPLOYMENT_REPORT.md), and the [live health endpoint](https://brucefx-btcusd-agent.brucefx-9f3a282517.workers.dev/health).
 
+The [2026-12-23 data-error reliability update](cloudflare_agent/RELIABILITY_FIX.md) adds bounded retries, warnings after three failed scheduled checks, a single recovery status, retained failure diagnostics and atomic planning. All 26 test groups pass; strategy rules and freshness checks remain unchanged.
+
 The cloud agent uses Kraken BTC/USD public spot data because Deriv's public WebSocket rate-limited scheduled cloud calls. It evaluates closed H1 book patterns with trend/level confluence and sends experimental BUY/SELL setups plus exit-watch notices, never trades. Profitability has not been established. Prices and candles can differ from Deriv MT5.
 
 For the active cloud bot, edit `cloudflare_agent/config.json` and redeploy through `Deploy Brucefx cloud agent`; a config commit alone does not update the running Worker. Future deployments need a valid Cloudflare deployment credential; the temporary OAuth access token used for setup expires, which does not stop the deployed bot. To stop from your phone, set the Worker's plain environment variable `MONITOR_ENABLED` to `false` in Cloudflare and save/deploy.

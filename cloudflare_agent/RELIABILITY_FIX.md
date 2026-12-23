@@ -15,3 +15,5 @@ Changes:
 26 automated test groups passed, including deterministic Python/JavaScript strategy comparisons, feed parsing, transient/stale/incomplete-data retries, long cooldowns, outage thresholds, same-minute deduplication, recovery persistence, daily-cap priority, rollback on planning errors, safe diagnostics and actual emulated D1 transactions.
 
 No trading parameters, pattern filters, SL/TP calculations, message cap or broker access were changed. This improves failure handling and observability; it cannot eliminate external API outages or guarantee Telegram delivery. The bot still never places trades.
+
+Live deployment: Cloudflare version `7f3d9bc7-6c14-470c-b0a3-b00049c895f5`. The upgraded scheduled code completed a successful check at **10:55:51 UTC (13:55:51 EAT)** with zero consecutive failures. Telegram accepted its one recovery status at 10:55:51 UTC. The daily counter moved from one prior error attempt to two total attempts, preserving the cap. The legacy GitHub polling workflow remains disabled. These are recorded verification events, not a guarantee of future uptime; use the live health endpoint for current status.
