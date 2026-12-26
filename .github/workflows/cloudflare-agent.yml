@@ -95,4 +95,4 @@ jobs:
           WORKER_URL: ${{ steps.prepare.outputs.url }}
         run: |
           echo "Brucefx BTCUSD signal-only Worker: $WORKER_URL/health" >> "$GITHUB_STEP_SUMMARY"
-          echo 'Cloudflare schedule every minute. H1 closed-candle entry decisions; minute-sampled SL/TP exit watches; closed-candle reversal warnings. Not guaranteed tick-by-tick. No broker login or orders.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Cloudflare schedule every minute. Active strategy/timeframe is shown in /health; experimental M15 is PAPER ONLY and the short cost test lost money. Minute-sampled exit watches; closed-candle reversal warnings. No broker login or orders.' >> "$GITHUB_STEP_SUMMARY"

@@ -1,5 +1,7 @@
 # Brucefx BTCUSD cloud agent
 
+**Active strategy:** `intraday_experimental`, **M15 paper practice only** with H1 confirmation. See [rules and losing short-sample results](INTRADAY_PAPER.md). The strict H1/Daily preset is retained as `book-strict.json`; the H1/Daily rule descriptions below are historical. M15 has a five-minute entry window, 30-minute entry cooldown and 24-hour watch expiry. It keeps quote/spread/movement guards and a 10-attempt daily cap. More frequent eligible setups are not evidence of profitability, and no signal is guaranteed on demand.
+
 An open-source deployment of the book signal agent on Cloudflare Workers Free + D1. The market-check schedule runs on Cloudflare, **not GitHub Actions cron**. GitHub Actions is used only when deploying, verifying or pausing the app. Once deployed, the app does not need your computer or a running GitHub job.
 
 ## Behaviour

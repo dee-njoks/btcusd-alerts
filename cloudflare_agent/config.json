@@ -2,8 +2,13 @@
   "mode": "signals_only",
   "data_provider": "kraken_public",
   "symbol": "BTCUSD",
-  "timeframe": "H1",
-  "patterns": ["pin", "engulf", "inside_breakout", "fakey"],
+  "timeframe": "M15",
+  "patterns": [
+    "pin",
+    "engulf",
+    "inside_breakout",
+    "fakey"
+  ],
   "history_bars": 1000,
   "sma_fast": 8,
   "sma_slow": 21,
@@ -13,7 +18,7 @@
   "level_tolerance_atr": 0.25,
   "stop_buffer_atr": 0.1,
   "minimum_reward_risk": 2.0,
-  "maximum_signal_age_seconds": 900,
+  "maximum_signal_age_seconds": 300,
   "maximum_quote_age_seconds": 60,
   "data_attempts": 2,
   "data_retry_delay_ms": 1500,
@@ -21,11 +26,14 @@
   "error_notice_cooldown_hours": 6,
   "maximum_spread_atr": 0.15,
   "maximum_entry_move_atr": 0.35,
-  "cooldown_minutes": 60,
+  "cooldown_minutes": 30,
   "exit_watch_enabled": true,
-  "exit_watch_max_hours": 168,
+  "exit_watch_max_hours": 24,
   "maximum_messages_per_UTC_day": 10,
   "example_balance_usd": 100,
-  "example_planned_risk_usd": 0.10,
-  "state_file": "state/agent.sqlite3"
+  "example_planned_risk_usd": 0.1,
+  "state_file": "state/agent.sqlite3",
+  "strategy": "intraday_experimental",
+  "minimum_stop_atr": 0.5,
+  "paper_only": true
 }

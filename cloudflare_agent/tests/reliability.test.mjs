@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {loadCurrent, safeReason} from '../src/reliability.mjs';
 import {plan, planError, validateConfig} from '../src/planner.mjs';
 import {kraken} from '../src/kraken.mjs';
-const c = JSON.parse(readFileSync(new URL('../config.json', import.meta.url)));
+const c = JSON.parse(readFileSync(new URL('../book-strict.json', import.meta.url)));
 const now = Date.parse('2026-12-23T10:02:00Z') / 1000;
 const tick = {bid: 100, ask: 100.01, epoch: now};
 const closed = Math.floor(now / 3600) * 3600;

@@ -26,7 +26,8 @@ export async function kraken(c, history, fetcher = fetch) {
   const step = seconds(c), before = Date.now() / 1000;
   const historyPromise = history ? Promise.all([
     rpc('OHLC', {pair: 'XBTUSD', interval: step / 60}, fetcher),
-    rpc('OHLC', {pair: 'XBTUSD', interval: 1440}, fetcher)
+    rpc('OHLC', {pair: 'XBTUSD', interval: 1440}, fetcher),
+    ...(c.strategy==='intraday_experimental'?[rpc('OHLC',{pair:'XBTUSD',interval:60},fetcher)]:[])
   ]) : Promise.resolve(null);
   const [ticker, trades, rows] = await Promise.all([
     rpc('Ticker', {pair: 'XBTUSD'}, fetcher), rpc('Trades', {pair: 'XBTUSD', count: 1}, fetcher), historyPromise
@@ -37,5 +38,5 @@ export async function kraken(c, history, fetcher = fetch) {
   if (!rows) return {tick};
   if (Math.floor(before / step) !== Math.floor(Date.now() / 1000 / step)) throw new Error('Boundary crossed while downloading');
   const convert = result => pair(result).map(r => ({epoch: Number(r[0]), open: Number(r[1]), high: Number(r[2]), low: Number(r[3]), close: Number(r[4])}));
-  return {tick, bars: convert(rows[0]), daily: convert(rows[1])};
+  return {tick, bars: convert(rows[0]), daily: convert(rows[1]),...(rows[2]?{hourly:convert(rows[2])}:{})};
 }

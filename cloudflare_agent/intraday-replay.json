@@ -1,0 +1,333 @@
+{
+  "generated_at": "2026-12-26T10:22:00.264Z",
+  "strategy": "intraday_experimental",
+  "variants_tested": 1,
+  "period": {
+    "first": "2026-12-19T23:15:00.000Z",
+    "last": "2026-12-26T10:15:00.000Z"
+  },
+  "candles_evaluated": 619,
+  "methodology": "Short retrospective diagnostic only. Next-open quotes use the current observed spread fraction as a proxy for unavailable historical quotes; fills add 0.05% slippage per side and 0.1% fee per side. Up to 1% equity planned risk with a 1x notional cap. SL first if both touched. One position. Exits model SL/TP/time; live reversal advisories are not modeled. Short-side simulation omits borrow/CFD funding and broker minimum lots. No train/validation/holdout selection; no evidence of profitability.",
+  "quoted_spread_fraction": 0.0000020465068687078,
+  "candidate_count": 50,
+  "reasons": {
+    "M15/H1 moving-average trends disagree": 318,
+    "no closed-candle pattern with the intraday trend": 242,
+    "intraday trend + level + closed pattern": 50,
+    "pattern is away from intraday levels": 9
+  },
+  "completed_trades": 30,
+  "open_trade": {
+    "side": "SELL",
+    "opened": "2026-12-26T04:00:00.000Z"
+  },
+  "win_rate": 0.3333333333333333,
+  "average_r": -0.6433418664830616,
+  "profit_factor": 0.38815419338035523,
+  "ending_balance_realized": 92.92700924688836,
+  "max_realized_drawdown": 0.0844422956256601,
+  "latest_candidates": [
+    {
+      "closed": "2026-12-24T10:30:00.000Z",
+      "side": "BUY",
+      "pattern": "pin"
+    },
+    {
+      "closed": "2026-12-24T11:15:00.000Z",
+      "side": "BUY",
+      "pattern": "pin"
+    },
+    {
+      "closed": "2026-12-24T12:00:00.000Z",
+      "side": "BUY",
+      "pattern": "pin"
+    },
+    {
+      "closed": "2026-12-24T12:30:00.000Z",
+      "side": "BUY",
+      "pattern": "engulf"
+    },
+    {
+      "closed": "2026-12-24T14:15:00.000Z",
+      "side": "BUY",
+      "pattern": "pin"
+    },
+    {
+      "closed": "2026-12-24T16:00:00.000Z",
+      "side": "BUY",
+      "pattern": "fakey"
+    },
+    {
+      "closed": "2026-12-24T17:45:00.000Z",
+      "side": "BUY",
+      "pattern": "engulf"
+    },
+    {
+      "closed": "2026-12-25T03:45:00.000Z",
+      "side": "BUY",
+      "pattern": "engulf"
+    },
+    {
+      "closed": "2026-12-25T08:00:00.000Z",
+      "side": "BUY",
+      "pattern": "inside_breakout"
+    },
+    {
+      "closed": "2026-12-25T12:30:00.000Z",
+      "side": "BUY",
+      "pattern": "engulf"
+    },
+    {
+      "closed": "2026-12-26T04:00:00.000Z",
+      "side": "SELL",
+      "pattern": "engulf"
+    },
+    {
+      "closed": "2026-12-26T06:00:00.000Z",
+      "side": "SELL",
+      "pattern": "fakey"
+    }
+  ],
+  "trades": [
+    {
+      "side": "SELL",
+      "opened": "2026-12-20T01:30:00.000Z",
+      "closed": "2026-12-20T01:45:00.000Z",
+      "r": -1.9453077833044004,
+      "exit_reason": "SL",
+      "equity": 99.48461489986364
+    },
+    {
+      "side": "SELL",
+      "opened": "2026-12-20T02:15:00.000Z",
+      "closed": "2026-12-20T03:15:00.000Z",
+      "r": 1.2122494490466653,
+      "exit_reason": "TP",
+      "equity": 100.09520244774961
+    },
+    {
+      "side": "SELL",
+      "opened": "2026-12-20T04:30:00.000Z",
+      "closed": "2026-12-20T06:15:00.000Z",
+      "r": -1.8217271341789953,
+      "exit_reason": "SL",
+      "equity": 99.53931152708955
+    },
+    {
+      "side": "SELL",
+      "opened": "2026-12-20T07:00:00.000Z",
+      "closed": "2026-12-20T13:15:00.000Z",
+      "r": -1.591662405481786,
+      "exit_reason": "SL",
+      "equity": 98.86803528429374
+    },
+    {
+      "side": "SELL",
+      "opened": "2026-12-20T15:45:00.000Z",
+      "closed": "2026-12-20T16:15:00.000Z",
+      "r": -1.6252299436095792,
+      "exit_reason": "SL",
+      "equity": 98.22386404260082
+    },
+    {
+      "side": "SELL",
+      "opened": "2026-12-21T02:30:00.000Z",
+      "closed": "2026-12-21T03:00:00.000Z",
+      "r": 1.2755134110879092,
+      "exit_reason": "TP",
+      "equity": 98.91333588194955
+    },
+    {
+      "side": "SELL",
+      "opened": "2026-12-21T05:15:00.000Z",
+      "closed": "2026-12-21T06:00:00.000Z",
+      "r": -1.8720892422372508,
+      "exit_reason": "SL",
+      "equity": 98.38147847916245
+    },
+    {
+      "side": "SELL",
+      "opened": "2026-12-21T10:15:00.000Z",
+      "closed": "2026-12-21T14:45:00.000Z",
+      "r": 1.3412447563320795,
+      "exit_reason": "TP",
+      "equity": 99.17977348335467
+    },
+    {
+      "side": "SELL",
+      "opened": "2026-12-21T14:45:00.000Z",
+      "closed": "2026-12-21T17:00:00.000Z",
+      "r": -1.157721362769754,
+      "exit_reason": "SL",
+      "equity": 98.03154805819122
+    },
+    {
+      "side": "SELL",
+      "opened": "2026-12-21T20:00:00.000Z",
+      "closed": "2026-12-21T20:30:00.000Z",
+      "r": 0.5344584245727786,
+      "exit_reason": "TP",
+      "equity": 98.17438262536199
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-22T05:15:00.000Z",
+      "closed": "2026-12-22T05:30:00.000Z",
+      "r": -1.8127431562597827,
+      "exit_reason": "SL",
+      "equity": 97.62807942610003
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-22T10:30:00.000Z",
+      "closed": "2026-12-22T12:00:00.000Z",
+      "r": -1.5821802486416534,
+      "exit_reason": "SL",
+      "equity": 96.96661084552824
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-22T12:30:00.000Z",
+      "closed": "2026-12-22T13:00:00.000Z",
+      "r": -1.4038321516830217,
+      "exit_reason": "SL",
+      "equity": 96.12718947040005
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-22T15:45:00.000Z",
+      "closed": "2026-12-22T16:15:00.000Z",
+      "r": -1.4312985936457123,
+      "exit_reason": "SL",
+      "equity": 95.33259728193214
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-22T20:30:00.000Z",
+      "closed": "2026-12-22T22:30:00.000Z",
+      "r": 1.8570853549782549,
+      "exit_reason": "TP",
+      "equity": 97.10300498457529
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-23T00:45:00.000Z",
+      "closed": "2026-12-23T01:15:00.000Z",
+      "r": -1.3337292489485364,
+      "exit_reason": "SL",
+      "equity": 96.13737169319388
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-23T07:45:00.000Z",
+      "closed": "2026-12-23T08:45:00.000Z",
+      "r": -1.5037833233873295,
+      "exit_reason": "SL",
+      "equity": 95.42222338584457
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-23T10:15:00.000Z",
+      "closed": "2026-12-23T13:45:00.000Z",
+      "r": -1.3316892130782487,
+      "exit_reason": "SL",
+      "equity": 94.46895481735079
+    },
+    {
+      "side": "SELL",
+      "opened": "2026-12-23T15:15:00.000Z",
+      "closed": "2026-12-23T17:30:00.000Z",
+      "r": -1.2217015418460435,
+      "exit_reason": "SL",
+      "equity": 93.31482613978137
+    },
+    {
+      "side": "SELL",
+      "opened": "2026-12-24T00:15:00.000Z",
+      "closed": "2026-12-24T00:30:00.000Z",
+      "r": -1.8373311248777957,
+      "exit_reason": "SL",
+      "equity": 92.80190964862281
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-24T03:15:00.000Z",
+      "closed": "2026-12-24T03:30:00.000Z",
+      "r": -2.123337773508195,
+      "exit_reason": "SL",
+      "equity": 92.3640454461944
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-24T04:00:00.000Z",
+      "closed": "2026-12-24T05:30:00.000Z",
+      "r": 0.7571185943356294,
+      "exit_reason": "TP",
+      "equity": 92.58945193969159
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-24T05:30:00.000Z",
+      "closed": "2026-12-24T08:30:00.000Z",
+      "r": 1.415754752730798,
+      "exit_reason": "TP",
+      "equity": 93.49075208562795
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-24T10:30:00.000Z",
+      "closed": "2026-12-24T11:15:00.000Z",
+      "r": -1.5064405359742135,
+      "exit_reason": "SL",
+      "equity": 92.79770723261348
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-24T11:15:00.000Z",
+      "closed": "2026-12-24T13:15:00.000Z",
+      "r": 1.045717154691682,
+      "exit_reason": "TP",
+      "equity": 93.20538912175775
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-24T14:15:00.000Z",
+      "closed": "2026-12-24T14:30:00.000Z",
+      "r": -1.6247151881094348,
+      "exit_reason": "SL",
+      "equity": 92.60095613834038
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-24T16:00:00.000Z",
+      "closed": "2026-12-24T18:30:00.000Z",
+      "r": -1.3165843815778595,
+      "exit_reason": "SL",
+      "equity": 91.64293377194645
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-25T03:45:00.000Z",
+      "closed": "2026-12-25T08:00:00.000Z",
+      "r": 1.2231403380556458,
+      "exit_reason": "TP",
+      "equity": 92.22181912882863
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-25T08:00:00.000Z",
+      "closed": "2026-12-25T10:45:00.000Z",
+      "r": 1.5817753625455313,
+      "exit_reason": "TP",
+      "equity": 93.62584267966342
+    },
+    {
+      "side": "BUY",
+      "opened": "2026-12-25T12:30:00.000Z",
+      "closed": "2026-12-25T13:15:00.000Z",
+      "r": -1.501209239749235,
+      "exit_reason": "SL",
+      "equity": 92.92700924688836
+    }
+  ]
+}

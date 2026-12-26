@@ -9,7 +9,7 @@ project=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(project/'reference'))
 from book_signal_agent.engine import decide,patterns,context,pivots,exit_reason
 
-c=json.loads((project/'config.json').read_text())
+c=json.loads((project/'book-strict.json').read_text())
 rng=np.random.default_rng(5291)
 out=[]
 def frame(values,index):

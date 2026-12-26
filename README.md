@@ -1,5 +1,7 @@
 # Brucefx BTCUSD cloud signal agent
 
+**2026-12-26 update:** at the user's request for more active alerts, the active preset is now **M15 experimental paper practice**, with closed H1 moving-average confirmation, a fixed 2R target and no Daily-direction veto. The [short cost diagnostic lost money](cloudflare_agent/INTRADAY_PAPER.md): $100 became $92.93 in realized balance, excluding one open position. This has no proven trading edge. Every entry is marked PAPER ONLY; no orders are placed. The former strict model is preserved in `cloudflare_agent/book-strict.json`. The older H1/Daily deployment notes below describe the prior version.
+
 The active replacement runs on **Cloudflare Workers Free + D1**, with a one-minute schedule independent of GitHub Actions cron. The Brucefx Telegram connection and two scheduled public-data checks were verified on 2026-12-22; the previous `BTCUSD alerts` GitHub workflow is paused. See [cloud operation and setup](cloudflare_agent/README.md), [deployment verification](cloudflare_agent/DEPLOYMENT_REPORT.md), and the [live health endpoint](https://brucefx-btcusd-agent.brucefx-9f3a282517.workers.dev/health).
 
 The [2026-12-23 data-error reliability update](cloudflare_agent/RELIABILITY_FIX.md) adds bounded retries, warnings after three failed scheduled checks, a single recovery status, retained failure diagnostics and atomic planning. All 26 test groups pass; strategy rules and freshness checks remain unchanged.

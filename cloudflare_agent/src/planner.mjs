@@ -1,9 +1,11 @@
-import {seconds, fresh, decide, exitReason, entryMessage, exitMessage, iso, sourceFor} from './engine.mjs';
+import {seconds, fresh, entryMessage, exitMessage, iso, sourceFor} from './engine.mjs';
+import {decide, exitReason} from './strategy.mjs';
 import {safeReason} from './reliability.mjs';
 
 export function validateConfig(c) {
   if (c.mode !== 'signals_only' || c.symbol !== 'BTCUSD' || !['deriv_public','kraken_public'].includes(c.data_provider)) throw new Error('Only public BTCUSD signals are supported');
-  if (!['H1', 'H4'].includes(c.timeframe) || !Array.isArray(c.patterns) || !c.patterns.length || c.patterns.some(p => !['pin', 'engulf', 'inside_breakout', 'fakey'].includes(p))) throw new Error('Invalid book configuration');
+  if (!['H1', 'H4','M15'].includes(c.timeframe) || !Array.isArray(c.patterns) || !c.patterns.length || c.patterns.some(p => !['pin', 'engulf', 'inside_breakout', 'fakey'].includes(p))) throw new Error('Invalid book configuration');
+  if(!['book_strict','intraday_experimental'].includes(c.strategy??'book_strict') || (c.strategy==='intraday_experimental'&&(c.timeframe!=='M15'||c.data_provider!=='kraken_public'||!Number.isFinite(c.minimum_stop_atr)||c.minimum_stop_atr<.5||c.minimum_stop_atr>3||c.paper_only!==true)) || ((c.strategy??'book_strict')==='book_strict'&&c.timeframe==='M15')) throw new Error('Invalid strategy/timeframe combination');
   if (!Number.isInteger(c.maximum_messages_per_UTC_day) || c.maximum_messages_per_UTC_day < 0 || c.maximum_messages_per_UTC_day > 10) throw new Error('Cap must be 0–10');
   for (const k of ['history_bars', 'pivot_left', 'pivot_right', 'sma_fast', 'sma_slow', 'atr_period', 'exit_watch_max_hours']) {
     if (!Number.isInteger(c[k]) || c[k] < 1) throw new Error('Invalid integer setting');
@@ -37,7 +39,7 @@ export function needsHistory(state, c, now) {
   return age >= 2 && age <= c.maximum_signal_age_seconds && state.evaluated_close !== closed;
 }
 
-function planCore(state, c, tick, now, bars, daily) {
+function planCore(state, c, tick, now, bars, daily, hourly) {
   if (!fresh(tick, c, now)) throw new Error('Stale or invalid quote');
   const out = [], closed = Math.floor(now / seconds(c)) * seconds(c);
   if (state.watch && (state.watch.timeframe !== c.timeframe || state.watch.provider !== c.data_provider)) state.watch = null;
@@ -55,7 +57,7 @@ function planCore(state, c, tick, now, bars, daily) {
     return out;
   }
   if (!bars || !daily) throw new Error('New candle requires history');
-  let s = decide(bars, daily, tick, c, now);
+  let s = decide(bars, daily, tick, c, now, hourly);
   if (s.closed !== closed) throw new Error('Newly closed candle unavailable');
   if (state.watch && c.exit_watch_enabled && s.side !== 'WAIT') s = {side: 'WAIT', reason: 'prior setup still watched; no overlapping setups', closed};
   state.evaluated_close = closed; state.decision = {side: s.side, reason: s.reason, closed};
@@ -70,10 +72,10 @@ function planCore(state, c, tick, now, bars, daily) {
   return out;
 }
 
-export function plan(state, c, tick, now, bars, daily) {
+export function plan(state, c, tick, now, bars, daily, hourly) {
   // An invalid candle must not consume a message budget or silently retire a watch.
   const draft = structuredClone(state);
-  const out = planCore(draft, c, tick, now, bars, daily);
+  const out = planCore(draft, c, tick, now, bars, daily, hourly);
   if (draft.evaluated_close !== state.evaluated_close && draft.decision) {
     draft.audit_started_at ??= iso(now);
     draft.evaluations ??= [];

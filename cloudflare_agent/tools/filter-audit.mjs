@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 import {kraken} from '../src/kraken.mjs';
 import {decide, context, patterns, seconds, iso, sourceFor} from '../src/engine.mjs';
-const c = JSON.parse(readFileSync(new URL('../config.json', import.meta.url)));
+const c = JSON.parse(readFileSync(new URL('../book-strict.json', import.meta.url)));
 const data = await kraken(c, true);
 const step = seconds(c), count = Math.min(168, Math.max(1, Number(process.argv[2] ?? 96)));
 const completed = data.bars.filter(x => x.epoch + step <= Date.now() / 1000);

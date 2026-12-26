@@ -7,7 +7,7 @@ import {validateConfig, plan, planError, reserve, needsHistory} from '../src/pla
 import {checkPayload, parseTick, parseBars} from '../src/market.mjs';
 import {verifyBot, send} from '../src/telegram.mjs';
 
-const c = JSON.parse(readFileSync(new URL('../config.json', import.meta.url)));
+const c = JSON.parse(readFileSync(new URL('../book-strict.json', import.meta.url)));
 const fixtures = JSON.parse(readFileSync(new URL('./parity.generated.json', import.meta.url)));
 test('cloud engine matches 32 independent Python fixtures for context, patterns, pivots, decisions and exits', () => {
   assert.ok(fixtures.some(f => f.expected.side === 'BUY'));

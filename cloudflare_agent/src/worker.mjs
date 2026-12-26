@@ -1,5 +1,6 @@
 import config from '../config.json' with {type: 'json'};
-import {iso, decide, fresh, seconds, sourceFor} from './engine.mjs';
+import {iso, fresh, seconds, sourceFor} from './engine.mjs';
+import {decide} from './strategy.mjs';
 import {validateConfig, needsHistory, plan, planError, reserve, decisionSummary} from './planner.mjs';
 import {market} from './market.mjs';
 import {kraken} from './kraken.mjs';
@@ -22,7 +23,7 @@ export async function cycle(env) {
     try {
       if (state.data_health?.retry_until > nowUTC()) throw new Error('Public REST cooldown');
       const data = await loadCurrent(marketData, config, needsHistory(state, config, nowUTC()));
-      out = plan(state, config, data.tick, nowUTC(), data.bars, data.daily);
+      out = plan(state, config, data.tick, nowUTC(), data.bars, data.daily, data.hourly);
     } catch (error) {
       out = planError(state, nowUTC(), config, error);
     }
@@ -55,14 +56,14 @@ async function admin(request, env, action) {
     phase = 'telegram_identity'; await verifyBot(env);
     phase = 'market_data';
     const data = await loadCurrent(marketData, config, true), now = nowUTC();
-    const d = decide(data.bars, data.daily, data.tick, config, now);
+    const d = decide(data.bars, data.daily, data.tick, config, now, data.hourly);
     if (!fresh(data.tick, config, now) || d.closed !== Math.floor(now / seconds(config)) * seconds(config)) throw new Error('Current market verification failed');
     phase = 'budget'; const body = await request.json();
     const day = iso(now).slice(0, 10);
     const seed = body.old_day === day && Number.isInteger(body.old_count) && body.old_count >= 0 ? body.old_count : 0;
     const current = state.budget?.day === day ? state.budget.count : 0;
     state.budget = {day, count: Math.max(seed, current)};
-    const test = reserve(state, `test:${crypto.randomUUID()}`, 'test', `TEST ONLY — @Brucefx_bot\nBTCUSD book agent connected to Cloudflare.\nOne-minute quote checks; H1 closed-candle setups; exit watches. No orders.\nSource: ${SOURCE}\n${iso(now)}`, now, config);
+    const test = reserve(state, `test:${crypto.randomUUID()}`, 'test', `TEST ONLY — @Brucefx_bot\nBTCUSD agent connected to Cloudflare.\nStrategy: ${config.strategy??'book_strict'} | ${config.timeframe}\n${config.paper_only?'PAPER PRACTICE ONLY: the short cost test lost money. No proven edge.\n':''}One-minute quote checks; closed-candle setups; exit watches. No orders.\nSource: ${SOURCE}\n${iso(now)}`, now, config);
     if (!test) { await save(env.DB, lease); return json({error: 'Test suppressed by daily cap or cooldown; activation unchanged'}, 429); }
     await save(env.DB, lease);
     phase = 'telegram_delivery'; await send(test.text, env);
@@ -87,7 +88,7 @@ export default {
     if (request.method === 'GET' && path === '/health') {
       try {
         const s = await read(env.DB);
-        return json({service: 'Brucefx BTCUSD signals only', enabled: Boolean(s.enabled) && env.MONITOR_ENABLED !== 'false', cadence: 'one-minute schedule; not a tick stream', source: SOURCE,
+        return json({service: 'Brucefx BTCUSD signals only', enabled: Boolean(s.enabled) && env.MONITOR_ENABLED !== 'false', strategy: config.strategy??'book_strict', timeframe:config.timeframe, cadence: 'one-minute schedule; not a tick stream', source: SOURCE,
           last_check: s.last_check ?? null, last_success: s.last_success ?? null, last_error: s.last_error ?? null, last_error_reason: s.last_error ? s.last_error_reason ?? 'unspecified' : null,
           data_health: s.data_health ?? null,
           decision_summary: decisionSummary(s, nowUTC()),

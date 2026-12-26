@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {plan, decisionSummary} from '../src/planner.mjs';
-const c = JSON.parse(readFileSync(new URL('../config.json', import.meta.url)));
+const c = JSON.parse(readFileSync(new URL('../book-strict.json', import.meta.url)));
 test('recorded reasons count once per closed candle, never every minute or retrospectively', () => {
   const fixture = JSON.parse(readFileSync(new URL('./parity.generated.json', import.meta.url)))[0], state = {};
   plan(state, c, fixture.tick, fixture.now, fixture.bars, fixture.daily);
