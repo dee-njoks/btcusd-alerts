@@ -74,6 +74,13 @@ export function plan(state, c, tick, now, bars, daily) {
   // An invalid candle must not consume a message budget or silently retire a watch.
   const draft = structuredClone(state);
   const out = planCore(draft, c, tick, now, bars, daily);
+  if (draft.evaluated_close !== state.evaluated_close && draft.decision) {
+    draft.audit_started_at ??= iso(now);
+    draft.evaluations ??= [];
+    draft.evaluations.push({closed: draft.decision.closed, evaluated_at: iso(now), side: draft.decision.side,
+      reason: draft.decision.reason, entry_delivery: out.some(m => m.kind === 'entry') ? 'reserved' : draft.decision.side === 'WAIT' ? 'no_setup' : 'suppressed_by_budget_or_cooldown'});
+    draft.evaluations = draft.evaluations.slice(-168);
+  }
   const health = draft.data_health ?? {};
   const legacyNotice = !draft.data_health && draft.last_delivery?.kind === 'error' && draft.last_delivery?.status === 'accepted';
   if (health.consecutive_failures > 0 || legacyNotice) health.last_recovered_at = iso(now);
@@ -88,6 +95,16 @@ export function plan(state, c, tick, now, bars, daily) {
   draft.last_check = iso(now); draft.last_success = iso(now); draft.last_error = null;
   Object.assign(state, draft);
   return out;
+}
+
+export function decisionSummary(state, now) {
+  const rows = (state.evaluations ?? []).filter(x => x.closed > now - 86400 && x.closed <= now);
+  const reasons = {};
+  for (const row of rows) reasons[row.reason] = (reasons[row.reason] ?? 0) + 1;
+  return {collection_started: state.audit_started_at ?? null, window: 'last 24 hours, recorded evaluations only',
+    evaluated_candles: rows.length, buy_candidates: rows.filter(x => x.side === 'BUY').length,
+    sell_candidates: rows.filter(x => x.side === 'SELL').length, entry_messages_reserved: rows.filter(x => x.entry_delivery === 'reserved').length,
+    reasons, recent: rows.slice(-5)};
 }
 
 export function planError(state, now, c, error) {

@@ -1,6 +1,6 @@
 import config from '../config.json' with {type: 'json'};
 import {iso, decide, fresh, seconds, sourceFor} from './engine.mjs';
-import {validateConfig, needsHistory, plan, planError, reserve} from './planner.mjs';
+import {validateConfig, needsHistory, plan, planError, reserve, decisionSummary} from './planner.mjs';
 import {market} from './market.mjs';
 import {kraken} from './kraken.mjs';
 import {verifyBot, send} from './telegram.mjs';
@@ -90,6 +90,7 @@ export default {
         return json({service: 'Brucefx BTCUSD signals only', enabled: Boolean(s.enabled) && env.MONITOR_ENABLED !== 'false', cadence: 'one-minute schedule; not a tick stream', source: SOURCE,
           last_check: s.last_check ?? null, last_success: s.last_success ?? null, last_error: s.last_error ?? null, last_error_reason: s.last_error ? s.last_error_reason ?? 'unspecified' : null,
           data_health: s.data_health ?? null,
+          decision_summary: decisionSummary(s, nowUTC()),
           decision: s.decision ?? null, watching_setup: s.watch?.side ?? null, budget: s.budget ?? null, last_delivery: s.last_delivery ?? null});
       } catch { return json({error: 'State unavailable'}, 503); }
     }
