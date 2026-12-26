@@ -23,3 +23,5 @@ Assumptions: next-open quotes use the current spread fraction as a proxy; 0.05% 
 Actual delivery frequency can be far below the raw pattern count because the bot tracks only one setup, respects entry cooldowns, rejects moved/stale prices and stops at the daily cap. Neither this frequency diagnostic nor successful software checks establish profitability or guarantee a message at every M5 close.
 
 Functional verification: 39 test groups passed, including existing strict-model comparisons, M15 safeguards, both M5 pattern directions, opposing H1 context, forming-bar exclusion, expired/stale rejection, deduplication, shared budget, independent exits and emulated D1 state. These are software checks, not a profitable-strategy qualification.
+
+Deployment: Cloudflare version `ba32fd67-d9dc-4680-868e-6b7ff0238606` was activated with `pattern_watch`/M5. Telegram accepted the separate TEST ONLY message at **2026-12-26 12:17:35 UTC (15:17:35 EAT)**. The prior presets remain available. No historical BUY-pattern/SELL-pattern observation was replayed to force immediate delivery.
