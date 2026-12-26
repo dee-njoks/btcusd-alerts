@@ -91,7 +91,7 @@ export default {
         return json({service: 'Brucefx BTCUSD signals only', enabled: Boolean(s.enabled) && env.MONITOR_ENABLED !== 'false', strategy: config.strategy??'book_strict', timeframe:config.timeframe, cadence: 'one-minute schedule; not a tick stream', source: SOURCE,
           last_check: s.last_check ?? null, last_success: s.last_success ?? null, last_error: s.last_error ?? null, last_error_reason: s.last_error ? s.last_error_reason ?? 'unspecified' : null,
           data_health: s.data_health ?? null,
-          decision_summary: decisionSummary(s, nowUTC()),
+          decision_summary: decisionSummary(s, nowUTC(), config),
           decision: s.decision ?? null, watching_setup: s.watch?.side ?? null, budget: s.budget ?? null, last_delivery: s.last_delivery ?? null});
       } catch { return json({error: 'State unavailable'}, 503); }
     }

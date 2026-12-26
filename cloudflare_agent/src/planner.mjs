@@ -79,7 +79,7 @@ export function plan(state, c, tick, now, bars, daily, hourly) {
   if (draft.evaluated_close !== state.evaluated_close && draft.decision) {
     draft.audit_started_at ??= iso(now);
     draft.evaluations ??= [];
-    draft.evaluations.push({closed: draft.decision.closed, evaluated_at: iso(now), side: draft.decision.side,
+    draft.evaluations.push({closed: draft.decision.closed, evaluated_at: iso(now), timeframe:c.timeframe, strategy:c.strategy??'book_strict', side: draft.decision.side,
       reason: draft.decision.reason, entry_delivery: out.some(m => m.kind === 'entry') ? 'reserved' : draft.decision.side === 'WAIT' ? 'no_setup' : 'suppressed_by_budget_or_cooldown'});
     draft.evaluations = draft.evaluations.slice(-168);
   }
@@ -99,11 +99,12 @@ export function plan(state, c, tick, now, bars, daily, hourly) {
   return out;
 }
 
-export function decisionSummary(state, now) {
-  const rows = (state.evaluations ?? []).filter(x => x.closed > now - 86400 && x.closed <= now);
+export function decisionSummary(state, now, c) {
+  const matches = (state.evaluations ?? []).filter(x=>!c||((x.timeframe??'H1')===c.timeframe&&(x.strategy??'book_strict')===(c.strategy??'book_strict')));
+  const rows = matches.filter(x => x.closed > now - 86400 && x.closed <= now);
   const reasons = {};
   for (const row of rows) reasons[row.reason] = (reasons[row.reason] ?? 0) + 1;
-  return {collection_started: state.audit_started_at ?? null, window: 'last 24 hours, recorded evaluations only',
+  return {collection_started: c?matches[0]?.evaluated_at??null:state.audit_started_at??null, window: 'last 24 hours, recorded evaluations for the selected strategy only',
     evaluated_candles: rows.length, buy_candidates: rows.filter(x => x.side === 'BUY').length,
     sell_candidates: rows.filter(x => x.side === 'SELL').length, entry_messages_reserved: rows.filter(x => x.entry_delivery === 'reserved').length,
     reasons, recent: rows.slice(-5)};

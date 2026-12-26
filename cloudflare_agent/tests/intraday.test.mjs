@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {decide} from '../src/strategy.mjs';
+import {decide,exitReason} from '../src/strategy.mjs';
 import {entryMessage} from '../src/engine.mjs';
-import {validateConfig,plan} from '../src/planner.mjs';
+import {validateConfig,plan,decisionSummary} from '../src/planner.mjs';
 import {loadCurrent} from '../src/reliability.mjs';
 const c=JSON.parse(readFileSync(new URL('../intraday-paper.json',import.meta.url)));
 function fixture(bear=false) {
@@ -54,4 +54,16 @@ test('experimental data loader requires complete CLOSED H1 history',async()=>{
   await assert.rejects(loadCurrent(async()=>({tick:f.tick,bars:f.bars,daily}),c,true,()=>f.now,async()=>{}),/Insufficient/);
   const data={tick:f.tick,bars:f.bars,daily,hourly:f.hourly};
   assert.equal((await loadCurrent(async()=>data,c,true,()=>f.now,async()=>{})).hourly.length,200);
+});
+test('experimental exit watch uses M15 evidence without requiring Daily confirmation',()=>{
+  const f=fixture(),entry=f.tick.ask;
+  const w={side:'BUY',entry,stop:entry-10,target:entry+20,opened:f.now-3600,closed:f.closed-900};
+  assert.equal(exitReason(w,f.tick,c,f.now,f.bars,[]),null);
+});
+test('M15 diagnostics separate current-mode evaluations from legacy H1 rejections',()=>{
+  const f=fixture(),state={evaluations:[{closed:f.closed-3600,side:'WAIT',reason:'old Daily veto',entry_delivery:'no_setup'}]};
+  plan(state,c,f.tick,f.now,f.bars,[],f.hourly);
+  const summary=decisionSummary(state,f.now,c);
+  assert.equal(summary.evaluated_candles,1);assert.equal(summary.buy_candidates,1);
+  assert.equal(summary.reasons['old Daily veto'],undefined);
 });
