@@ -13,10 +13,18 @@ export function intraday(bars,daily,tick,c,now,hourly) {
   if(actual!==closed || h.at(-1).epoch+3600!==Math.floor(now/3600)*3600) return wait('latest closed candle is missing');
   if(now-closed>c.maximum_signal_age_seconds) return wait('entry window expired; no historical replay');
   if(!fresh(tick,c,now)) return wait('quote stale or invalid');
-  const direction = maDirection(d,c), higher = maDirection(h,c);
-  if(!direction || direction!==higher) return wait('M15/H1 moving-average trends disagree');
-  const found = patterns(d).filter(([name,side])=>c.patterns.includes(name)&&side===direction);
-  if(!found.length) return wait('no closed-candle pattern with the intraday trend');
+  const watching=c.strategy==='pattern_watch',higher=maDirection(h,c);
+  let direction=maDirection(d,c),found;
+  if(watching) {
+    found=patterns(d).filter(([name])=>c.patterns.includes(name));
+    if(!found.length)return wait('no closed-candle pattern to watch');
+    if(new Set(found.map(x=>x[1])).size!==1)return wait('conflicting closed-candle patterns');
+    direction=found[0][1];
+  } else {
+    if(!direction||direction!==higher)return wait('M15/H1 moving-average trends disagree');
+    found=patterns(d).filter(([name,side])=>c.patterns.includes(name)&&side===direction);
+    if(!found.length)return wait('no closed-candle pattern with the intraday trend');
+  }
   const ranges = d.slice(-c.atr_period).map((x,j)=>{
     const prev=d[d.length-c.atr_period+j-1].close;
     return Math.max(x.high-x.low,Math.abs(x.high-prev),Math.abs(x.low-prev));
@@ -36,7 +44,7 @@ export function intraday(bars,daily,tick,c,now,hourly) {
   const rawStop=edge-direction*c.stop_buffer_atr*atr, rawRisk=direction*(entry-rawStop);
   if(rawRisk<=spread) return wait('stop passed or too close');
   const risk=Math.max(rawRisk,c.minimum_stop_atr*atr), stop=entry-direction*risk, target=entry+direction*c.minimum_reward_risk*risk;
-  return {side:direction===1?'BUY':'SELL',reason:'intraday trend + level + closed pattern',closed,pattern,entry,stop,target,rr:c.minimum_reward_risk,
-    context:'H1 '+(higher===1?'up':'down')+'; Daily is informational',confluence:[...touches,...(touched?['confirmed intraday level']:[])].join(', '),
+  return {side:direction===1?'BUY':'SELL',reason:watching?'paper pattern at an intraday level':'intraday trend + level + closed pattern',closed,pattern,entry,stop,target,rr:c.minimum_reward_risk,
+    context:'H1 '+(higher===1?'up':higher===-1?'down':'mixed')+(watching?' (context only)':'')+'; Daily is informational',confluence:[...touches,...(touched?['confirmed intraday level']:[])].join(', '),
     expires:closed+c.maximum_signal_age_seconds,skip_level:bar.close+direction*c.maximum_entry_move_atr*atr};
 }

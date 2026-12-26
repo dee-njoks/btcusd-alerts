@@ -1,5 +1,5 @@
 // Mechanical adaptation of BOOK_RULES.md. No execution or account APIs.
-export const seconds = c => ({M15:900,H1:3600,H4:14400})[c.timeframe] ?? NaN;
+export const seconds = c => ({M5:300,M15:900,H1:3600,H4:14400})[c.timeframe] ?? NaN;
 export const iso = t => new Date(t * 1000).toISOString();
 const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
 
@@ -132,8 +132,9 @@ const price = x => x.toLocaleString('en-US', {minimumFractionDigits: 3, maximumF
 export const sourceFor = c => c.data_provider === 'kraken_public' ? 'Kraken public BTC/USD spot; not Deriv MT5 quotes' : 'Deriv public BTC/USD; not authenticated MT5 quotes';
 export function entryMessage(s, c) {
   const quantity = c.example_planned_risk_usd / Math.abs(s.entry - s.stop);
+  if(c.strategy==='pattern_watch') return `PAPER PATTERN WATCH ONLY\nShort cost simulation lost money.\nBTCUSD ${s.side}-pattern | M5 | ${s.pattern}\n${s.context} | ${s.confluence}\nHypothetical entry: ${price(s.entry)}\nHypothetical SL: ${price(s.stop)}\nHypothetical TP: ${price(s.target)}\nModel R:R 1:${s.rr.toFixed(2)}\nSkip ${s.side==='BUY'?'above':'below'}: ${price(s.skip_level)}\nClosed: ${iso(s.closed)}\nExpires: ${iso(s.expires)}\nSource: ${sourceFor(c)}\nObservation for paper practice, not a confirmed trade recommendation. No proven edge. No orders.`;
   return `${c.strategy === 'intraday_experimental' ? 'PAPER ONLY — short cost test lost money\n' : ''}BTCUSD ${s.side} | ${c.timeframe} | ${s.pattern}\n${s.context} | ${s.confluence}\nEntry: ${price(s.entry)}\nSL: ${price(s.stop)}\nTP: ${price(s.target)}\nR:R 1:${s.rr.toFixed(2)}\nSkip if already ${s.side === 'BUY' ? 'above' : 'below'}: ${price(s.skip_level)}\nClosed: ${iso(s.closed)}\nExpires: ${iso(s.expires)}\n$${c.example_balance_usd} example; $${c.example_planned_risk_usd.toFixed(2)} planned risk: ${quantity.toFixed(6)} BTC before costs.\nBTC = risk USD / |entry - SL|. Verify MT5 contract/minimum lots.\nSource: ${sourceFor(c)}\nEXPERIMENTAL SIGNAL ONLY. No orders.`;
 }
 export function exitMessage(w, reason, tick, now) {
-  return `${w.timeframe==='M15'?'PAPER ONLY\n':''}BTCUSD EXIT WATCH | ${w.side} setup\n${reason}\nOriginal entry: ${price(w.entry)}\nBid / ask: ${price(tick.bid)} / ${price(tick.ask)}\n${iso(now)}\nSource: ${sourceFor({data_provider: w.provider})}\nOnly if you entered that setup. No position is read or closed. Reversal is uncertain.`;
+  return `${['M5','M15'].includes(w.timeframe)?'PAPER ONLY\n':''}BTCUSD EXIT WATCH | ${w.side} setup\n${reason}\nOriginal entry: ${price(w.entry)}\nBid / ask: ${price(tick.bid)} / ${price(tick.ask)}\n${iso(now)}\nSource: ${sourceFor({data_provider: w.provider})}\n${w.timeframe==='M5'?'Hypothetical paper setup only.':'Only if you entered that setup.'} No position is read or closed. Reversal is uncertain.`;
 }

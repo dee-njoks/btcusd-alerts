@@ -17,7 +17,7 @@ export async function loadCurrent(load, c, history, now = () => Date.now() / 100
         const bars = result.bars.filter(x => x.epoch + step <= closed);
         validate(bars, step); validate(result.daily.filter(x => x.epoch + 86400 <= checked), 86400);
         if (bars.at(-1).epoch + step !== closed) throw new Error('Newly closed candle unavailable');
-        if(c.strategy==='intraday_experimental') {
+        if(['intraday_experimental','pattern_watch'].includes(c.strategy)) {
           const h=(result.hourly??[]).filter(x=>x.epoch+3600<=checked); validate(h,3600);
           if(h.at(-1).epoch+3600!==Math.floor(checked/3600)*3600) throw new Error('Newly closed candle unavailable');
         }

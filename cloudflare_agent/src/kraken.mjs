@@ -27,7 +27,7 @@ export async function kraken(c, history, fetcher = fetch) {
   const historyPromise = history ? Promise.all([
     rpc('OHLC', {pair: 'XBTUSD', interval: step / 60}, fetcher),
     rpc('OHLC', {pair: 'XBTUSD', interval: 1440}, fetcher),
-    ...(c.strategy==='intraday_experimental'?[rpc('OHLC',{pair:'XBTUSD',interval:60},fetcher)]:[])
+    ...(['intraday_experimental','pattern_watch'].includes(c.strategy)?[rpc('OHLC',{pair:'XBTUSD',interval:60},fetcher)]:[])
   ]) : Promise.resolve(null);
   const [ticker, trades, rows] = await Promise.all([
     rpc('Ticker', {pair: 'XBTUSD'}, fetcher), rpc('Trades', {pair: 'XBTUSD', count: 1}, fetcher), historyPromise

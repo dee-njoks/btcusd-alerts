@@ -4,8 +4,9 @@ import {safeReason} from './reliability.mjs';
 
 export function validateConfig(c) {
   if (c.mode !== 'signals_only' || c.symbol !== 'BTCUSD' || !['deriv_public','kraken_public'].includes(c.data_provider)) throw new Error('Only public BTCUSD signals are supported');
-  if (!['H1', 'H4','M15'].includes(c.timeframe) || !Array.isArray(c.patterns) || !c.patterns.length || c.patterns.some(p => !['pin', 'engulf', 'inside_breakout', 'fakey'].includes(p))) throw new Error('Invalid book configuration');
-  if(!['book_strict','intraday_experimental'].includes(c.strategy??'book_strict') || (c.strategy==='intraday_experimental'&&(c.timeframe!=='M15'||c.data_provider!=='kraken_public'||!Number.isFinite(c.minimum_stop_atr)||c.minimum_stop_atr<.5||c.minimum_stop_atr>3||c.paper_only!==true)) || ((c.strategy??'book_strict')==='book_strict'&&c.timeframe==='M15')) throw new Error('Invalid strategy/timeframe combination');
+  if (!['H1', 'H4','M15','M5'].includes(c.timeframe) || !Array.isArray(c.patterns) || !c.patterns.length || c.patterns.some(p => !['pin', 'engulf', 'inside_breakout', 'fakey'].includes(p))) throw new Error('Invalid book configuration');
+  const paper=['intraday_experimental','pattern_watch'].includes(c.strategy);
+  if(!['book_strict','intraday_experimental','pattern_watch'].includes(c.strategy??'book_strict') || (paper&&(c.timeframe!==(c.strategy==='pattern_watch'?'M5':'M15')||c.data_provider!=='kraken_public'||!Number.isFinite(c.minimum_stop_atr)||c.minimum_stop_atr<.5||c.minimum_stop_atr>3||c.paper_only!==true)) || (!paper&&['M5','M15'].includes(c.timeframe))) throw new Error('Invalid strategy/timeframe combination');
   if (!Number.isInteger(c.maximum_messages_per_UTC_day) || c.maximum_messages_per_UTC_day < 0 || c.maximum_messages_per_UTC_day > 10) throw new Error('Cap must be 0–10');
   for (const k of ['history_bars', 'pivot_left', 'pivot_right', 'sma_fast', 'sma_slow', 'atr_period', 'exit_watch_max_hours']) {
     if (!Number.isInteger(c[k]) || c[k] < 1) throw new Error('Invalid integer setting');
@@ -26,7 +27,8 @@ export function reserve(state, id, kind, text, now, c, expires = now + 90) {
   if (state.budget?.day !== day) state.budget = {day, count: 0};
   state.last_attempt ??= {};
   if (state.budget.count >= c.maximum_messages_per_UTC_day) return null;
-  if (state.last_attempt[kind] !== undefined && now - state.last_attempt[kind] < c.cooldown_minutes * 60) return null;
+  // Exit IDs are already unique per setup; a previous setup must not mute this one's stop/target.
+  if (kind!=='exit' && state.last_attempt[kind] !== undefined && now - state.last_attempt[kind] < c.cooldown_minutes * 60) return null;
   state.budget.count++;
   state.last_attempt[kind] = now;
   // Keep bounded state; entry-close dedup and the sole active watch have independent keys.
